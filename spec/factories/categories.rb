@@ -1,7 +1,7 @@
 FactoryBot.define do
   factory :category do
     title { "MyString" }
-    visibility { 1 }
+    visibility { :published }
     sort_order { 1 }
   end
 end

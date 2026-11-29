@@ -1,5 +1,68 @@
 require 'rails_helper'
 
 RSpec.describe Category, type: :model do
-  pending "add some examples to (or delete) #{__FILE__}"
+  describe "バリデーション" do
+    it "factoryで作ったカテゴリは有効" do
+      expect(build(:category)).to be_valid
+    end
+
+    describe "title" do
+      it "nilだと無効" do
+        category = build(:category, title: nil)
+        expect(category).not_to be_valid
+        expect(category.errors[:title]).to be_present
+      end
+
+      it "空文字だと無効" do
+        category = build(:category, title: "")
+        expect(category).not_to be_valid
+        expect(category.errors[:title]).to be_present
+      end
+    end
+
+    describe "visibility" do
+      it "nilだと無効" do
+        category = build(:category, visibility: nil)
+        expect(category).not_to be_valid
+        expect(category.errors[:visibility]).to be_present
+      end
+
+      it "unpublishedとpublished以外の値だと無効" do
+        category = build(:category, visibility: "abc")
+        expect(category).not_to be_valid
+        expect(category.errors[:visibility]).to be_present
+      end
+
+      it "unpublishedなら有効" do
+        expect(build(:category, visibility: :unpublished)).to be_valid
+      end
+    end
+
+    describe "sort_order" do
+      it "nilだと無効" do
+        category = build(:category, sort_order: nil)
+        expect(category).not_to be_valid
+        expect(category.errors[:sort_order]).to be_present
+      end
+
+      it "文字だと無効" do
+        category = build(:category, sort_order: "abc")
+        expect(category).not_to be_valid
+        expect(category.errors[:sort_order]).to be_present
+      end
+
+      it "小数だと無効" do
+        category = build(:category, sort_order: 1.5)
+        expect(category).not_to be_valid
+        expect(category.errors[:sort_order]).to be_present
+      end
+    end
+  end
+
+  describe "初期値" do
+    it "visibilityを指定しないとpublishedになる" do
+      category = Category.new(title: "テスト", sort_order: 1)
+      expect(category).to be_published
+    end
+  end
 end
