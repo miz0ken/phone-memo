@@ -28,6 +28,22 @@ RSpec.describe "Categories", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
+    it "メモを組み立てるための材料がHTMLに入っている" do
+      category = create(:category, title: "注文受付")
+      question = create(:question, category: category, content: "取引先の区分", answer_type: :selection)
+      create(:choice, question: question, content: "新規")
+      create(:question, category: category, content: "会社名", answer_type: :free_text)
+
+      get category_path(category)
+
+      body = response.body
+      expect(body).to include('data-controller="memo"')
+      expect(body).to include('data-memo-title-value="注文受付"')
+      expect(body).to include('data-label="取引先の区分"', 'data-label="会社名"')
+      expect(body).to include('value="新規"')
+      expect(body).to match(/<textarea[^>]*readonly[^>]*data-memo-target="output"/)
+    end
+
     it "質問と選択肢がsort_orderの順に表示される" do
       category = create(:category)
       create(:question, category: category, content: "二番目の質問", sort_order: 2)
