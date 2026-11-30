@@ -1,5 +1,5 @@
 class Category < ApplicationRecord
-  has_many :questions, dependent: :destroy
+  has_many :questions, -> { order(:sort_order) }, dependent: :destroy
 
   enum :visibility, { unpublished: 0, published: 1 }, validate: true
 

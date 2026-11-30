@@ -1,6 +1,6 @@
 class Question < ApplicationRecord
   belongs_to :category
-  has_many :choices, dependent: :destroy
+  has_many :choices, -> { order(:sort_order) }, dependent: :destroy
 
   enum :answer_type, { selection: 0, free_text: 1 }, validate: true
 
