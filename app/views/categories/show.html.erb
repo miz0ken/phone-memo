@@ -10,11 +10,27 @@
     <%# 入力した内容はサーバーに送らないので、formタグと送信ボタンは作らない %>
     <%# 選択式も自由入力も input イベントがここまで伝わってくるので、まとめて受け取る %>
     <section class="space-y-6" data-action="input->memo#update">
+      <%# 必須のうち何項目に答えたか。最初の文字はサーバーで書き、回答が変わるたびに JavaScript が書き換える %>
+      <%# sticky top-0 で、スクロールしても画面の上に残る。bg-white で後ろの質問が透けないようにする %>
+      <%# 必須の質問が0個なら、最初から全部答えた状態（緑）にする %>
+      <% required_count = @questions.count(&:required?) %>
+      <p data-memo-target="progress"
+         <%= 'data-state="complete"'.html_safe if required_count.zero? %>
+         role="status"
+         aria-live="polite"
+         class="sticky top-0 z-10 rounded-md border border-gray-300 bg-white px-4 py-2 font-bold text-gray-700 data-[state=complete]:border-green-600 data-[state=complete]:bg-green-50 data-[state=complete]:text-green-800"><%= "必須：0/#{required_count}" %><%= " すべて聴取済み" if required_count.zero? %></p>
+
       <% @questions.each do |question| %>
         <% if question.selection? %>
           <%# data-required は "true" / "false" の文字になり、JavaScript が必須かどうかを読み取る %>
           <fieldset data-memo-target="question" data-label="<%= question.content %>" data-required="<%= question.required? %>">
-            <legend class="font-bold text-gray-800"><%= question.content %></legend>
+            <%# 必須の質問だけ、質問文の横に「必須」の印を付ける（メモの質問名は data-label から取るので、メモには入らない） %>
+            <legend class="font-bold text-gray-800">
+              <%= question.content %>
+              <% if question.required? %>
+                <span class="ml-2 rounded bg-red-100 px-2 py-0.5 align-middle text-xs font-bold text-red-700">必須</span>
+              <% end %>
+            </legend>
             <div class="mt-2 flex flex-wrap gap-2">
               <% question.choices.each do |choice| %>
                 <label class="cursor-pointer rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-100 has-checked:border-blue-600 has-checked:bg-blue-600 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-blue-400">
@@ -26,7 +42,12 @@
           </fieldset>
         <% else %>
           <div data-memo-target="question" data-label="<%= question.content %>" data-required="<%= question.required? %>">
-            <label for="question_<%= question.id %>" class="block font-bold text-gray-800"><%= question.content %></label>
+            <label for="question_<%= question.id %>" class="block font-bold text-gray-800">
+              <%= question.content %>
+              <% if question.required? %>
+                <span class="ml-2 rounded bg-red-100 px-2 py-0.5 align-middle text-xs font-bold text-red-700">必須</span>
+              <% end %>
+            </label>
             <input type="text" id="question_<%= question.id %>" class="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400">
           </div>
         <% end %>

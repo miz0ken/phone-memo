@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // 聞き取り画面の回答から、メモの文章を組み立てる。
 // 入力内容はブラウザの中だけで使い、サーバーには送らない。
 export default class extends Controller {
-  static targets = ["question", "output"]
+  static targets = ["question", "output", "progress"]
   static values = { title: String }
 
   // 画面を開いた直後にも、何も答えていない状態のメモを表示する
@@ -26,6 +26,29 @@ export default class extends Controller {
     })
 
     this.outputTarget.value = lines.join("\n")
+    this.updateProgress()
+  }
+
+  // 必須の質問のうち何項目に答えたかを「必須：4/12」の形で表示する
+  // 全部答えたら data-state="complete" を付けて、ビュー側の指定で緑にする
+  updateProgress() {
+    const required = this.questionTargets.filter((question) => this.isRequired(question))
+    const answered = required.filter((question) => this.isAnswered(question))
+    const complete = answered.length === required.length
+
+    let text = `必須：${answered.length}/${required.length}`
+    if (complete) text += " すべて聴取済み"
+
+    // 同じ文字のまま書き換えると、画面読み上げソフトが入力のたびに読み上げてしまうので、変わったときだけ書き換える
+    if (this.progressTarget.textContent !== text) {
+      this.progressTarget.textContent = text
+    }
+
+    if (complete) {
+      this.progressTarget.dataset.state = "complete"
+    } else {
+      delete this.progressTarget.dataset.state
+    }
   }
 
   // 質問1つ分のまとまりから、回答を取り出す（答えていなければ空文字）
