@@ -69,6 +69,46 @@ RSpec.describe "Categories", type: :request do
       expect(body).to include('aria-describedby="memo_notice"')
     end
 
+    describe "メモのコピー" do
+      let(:category) { create(:category) }
+
+      before do
+        create(:question, category: category)
+        get category_path(category)
+      end
+
+      it "メモ欄のまわりにコピー用のコントローラーが付いている" do
+        expect(response.body).to match(/<section[^>]*id="memo"[^>]*data-controller="clipboard"/)
+      end
+
+      it "メモ欄はメモの組み立てとコピーの両方で使われる" do
+        textarea = response.body[/<textarea[^>]*>/]
+        expect(textarea).to include('data-memo-target="output"', 'data-clipboard-target="source"')
+      end
+
+      it "コピーボタンがあり、押してもどこにも送信されない" do
+        button = response.body[%r{<button[^>]*>\s*メモをコピー\s*</button>}]
+        expect(button).to be_present
+        expect(button).to include('type="button"', 'data-action="clipboard#copy"')
+        expect(response.body).not_to include("<form")
+      end
+
+      it "コピーの結果を表示する場所がある" do
+        status = response.body[/<p[^>]*data-clipboard-target="status"[^>]*>/]
+        expect(status).to include('role="status"', 'aria-live="polite"')
+      end
+
+      it "メモ欄・コピーボタン・結果の表示の順に並んでいる" do
+        body = response.body
+        textarea_at = body.index("<textarea")
+        button_at = body.index("メモをコピー")
+        status_at = body.index('data-clipboard-target="status"')
+
+        expect(textarea_at).to be < button_at
+        expect(button_at).to be < status_at
+      end
+    end
+
     it "質問と選択肢がsort_orderの順に表示される" do
       category = create(:category)
       create(:question, category: category, content: "二番目の質問", sort_order: 2)
