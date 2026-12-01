@@ -60,6 +60,46 @@ RSpec.describe "Categories", type: :request do
       expect(body).to include('<div data-memo-target="question" data-label="任意の自由入力" data-required="false">')
     end
 
+    describe "必須の質問の表示" do
+      let(:category) { create(:category) }
+
+      before do
+        create(:question, category: category, content: "必須の選択", answer_type: :selection, required: true, sort_order: 1)
+        create(:question, category: category, content: "必須の自由入力", answer_type: :free_text, required: true, sort_order: 2)
+        create(:question, category: category, content: "任意の自由入力", answer_type: :free_text, required: false, sort_order: 3)
+        get category_path(category)
+      end
+
+      it "必須のうち何項目に答えたかの表示があり、最初は0になっている" do
+        progress = response.body[%r{<p[^>]*data-memo-target="progress"[^>]*>[^<]*</p>}]
+        expect(progress).to include('role="status"', 'aria-live="polite"', "必須：0/2")
+        expect(progress).not_to include('data-state="complete"')
+      end
+
+      it "数の表示は質問の一覧より上にある" do
+        body = response.body
+        expect(body.index('data-memo-target="progress"')).to be < body.index('data-memo-target="question"')
+      end
+
+      it "「必須」の印は必須の質問だけに付く" do
+        body = response.body
+        expect(body.scan(%r{>必須</span>}).size).to eq 2
+        expect(body).to match(%r{<legend[^>]*>\s*必須の選択\s*<span[^>]*>必須</span>})
+        expect(body).to match(%r{<label[^>]*>\s*必須の自由入力\s*<span[^>]*>必須</span>})
+        expect(body).to match(%r{<label[^>]*>\s*任意の自由入力\s*</label>})
+      end
+    end
+
+    it "必須の質問がないときは、最初から全部答えた表示になる" do
+      category = create(:category)
+      create(:question, category: category, required: false)
+
+      get category_path(category)
+
+      progress = response.body[%r{<p[^>]*data-memo-target="progress"[^>]*>[^<]*</p>}]
+      expect(progress).to include('data-state="complete"', "必須：0/0 すべて聴取済み")
+    end
+
     it "メモ欄は手で直せる（readonlyが付いていない）" do
       category = create(:category)
       create(:question, category: category)
