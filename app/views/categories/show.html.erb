@@ -12,7 +12,8 @@
     <section class="space-y-6" data-action="input->memo#update">
       <% @questions.each do |question| %>
         <% if question.selection? %>
-          <fieldset data-memo-target="question" data-label="<%= question.content %>">
+          <%# data-required は "true" / "false" の文字になり、JavaScript が必須かどうかを読み取る %>
+          <fieldset data-memo-target="question" data-label="<%= question.content %>" data-required="<%= question.required? %>">
             <legend class="font-bold text-gray-800"><%= question.content %></legend>
             <div class="mt-2 flex flex-wrap gap-2">
               <% question.choices.each do |choice| %>
@@ -24,7 +25,7 @@
             </div>
           </fieldset>
         <% else %>
-          <div data-memo-target="question" data-label="<%= question.content %>">
+          <div data-memo-target="question" data-label="<%= question.content %>" data-required="<%= question.required? %>">
             <label for="question_<%= question.id %>" class="block font-bold text-gray-800"><%= question.content %></label>
             <input type="text" id="question_<%= question.id %>" class="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400">
           </div>

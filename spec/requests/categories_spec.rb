@@ -44,6 +44,22 @@ RSpec.describe "Categories", type: :request do
       expect(body).to match(/<textarea[^>]*data-memo-target="output"/)
     end
 
+    it "質問ごとに必須かどうかがHTMLに入っている" do
+      category = create(:category)
+      create(:question, category: category, content: "必須の選択", answer_type: :selection, required: true)
+      create(:question, category: category, content: "任意の選択", answer_type: :selection, required: false)
+      create(:question, category: category, content: "必須の自由入力", answer_type: :free_text, required: true)
+      create(:question, category: category, content: "任意の自由入力", answer_type: :free_text, required: false)
+
+      get category_path(category)
+
+      body = response.body
+      expect(body).to include('<fieldset data-memo-target="question" data-label="必須の選択" data-required="true">')
+      expect(body).to include('<fieldset data-memo-target="question" data-label="任意の選択" data-required="false">')
+      expect(body).to include('<div data-memo-target="question" data-label="必須の自由入力" data-required="true">')
+      expect(body).to include('<div data-memo-target="question" data-label="任意の自由入力" data-required="false">')
+    end
+
     it "メモ欄は手で直せる（readonlyが付いていない）" do
       category = create(:category)
       create(:question, category: category)
