@@ -21,4 +21,50 @@
       <p class="mt-4 text-gray-600">公開中のサンプルはありません</p>
     <% end %>
   </section>
+
+  <%# 内容は README 4章の表に合わせる。ページ全体は中央そろえだが、説明文と表は左そろえのほうが読みやすい %>
+  <section class="mx-auto mt-10 max-w-2xl text-left">
+    <h2 class="text-center font-bold text-xl text-gray-800">データの扱い</h2>
+    <p class="mt-4 text-sm text-gray-600">
+      電話メモの文章はブラウザの中だけで組み立てます。入力した内容はサーバーに送られず、保存もされません。ページを閉じると消えます。
+    </p>
+
+    <%# 幅が狭い画面では、表がはみ出さないように横にスクロールできるようにする %>
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full border-collapse text-sm text-gray-700">
+        <thead>
+          <tr class="bg-gray-50">
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">データ</th>
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">置き場所</th>
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">サーバーに送る？</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="border border-gray-300 px-3 py-2">質問項目・選択肢</td>
+            <td class="border border-gray-300 px-3 py-2">サーバー（データベース）</td>
+            <td class="border border-gray-300 px-3 py-2">送る（管理者が登録）</td>
+          </tr>
+          <tr>
+            <td class="border border-gray-300 px-3 py-2">電話で聞いた内容（メモの文章・相手の名前や連絡先）</td>
+            <td class="border border-gray-300 px-3 py-2">利用者のブラウザ内だけ</td>
+            <td class="border border-gray-300 px-3 py-2">送らない・保存しない</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="mt-4 text-sm text-gray-600">
+      ソースコードは
+      <%= link_to "GitHub",
+                  "https://github.com/miz0ken/phone-memo",
+                  target: "_blank",
+                  rel: "noopener",
+                  class: "text-blue-600 underline hover:text-blue-700" %>
+      で公開しています。入力内容を送信する処理がないことを、どなたでも確かめられます。
+    </p>
+    <p class="mt-2 text-sm text-gray-600">
+      コピーした共有文をチャットやメールに貼ったあとの管理は、ご利用の会社のルールに従ってください。
+    </p>
+  </section>
 </div>

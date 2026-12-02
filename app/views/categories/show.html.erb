@@ -2,6 +2,8 @@
 
 <div class="w-full pb-16">
   <h1 class="font-bold text-2xl text-gray-800"><%= @category.title %></h1>
+  <%# 入力を始める前に目に入るように、質問の上に常に表示する。目立たせすぎないよう、メモ欄の注意書きと同じ見た目にする %>
+  <p class="mt-2 text-sm text-gray-600">この画面で入力した内容は、サーバーに送られず、保存もされません</p>
 
   <%# PCでは左に質問・右にメモ欄。幅が狭いときはメモ欄が下に来る %>
   <div class="mt-6 grid gap-8 lg:grid-cols-2"

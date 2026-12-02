@@ -28,6 +28,26 @@ RSpec.describe "Categories", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
+    describe "入力内容の扱いの表示" do
+      let(:notice) { "この画面で入力した内容は、サーバーに送られず、保存もされません" }
+
+      before do
+        category = create(:category)
+        create(:question, category: category, content: "会社名", answer_type: :free_text)
+        get category_path(category)
+      end
+
+      it "サーバーに送らないことが、最初の入力欄より上に表示される" do
+        body = response.body
+        expect(body).to include(notice)
+        expect(body.index(notice)).to be < body.index("<input")
+      end
+
+      it "入力内容を送信するフォームがない" do
+        expect(response.body).not_to include("<form")
+      end
+    end
+
     it "メモを組み立てるための材料がHTMLに入っている" do
       category = create(:category, title: "注文受付")
       question = create(:question, category: category, content: "取引先の区分", answer_type: :selection)

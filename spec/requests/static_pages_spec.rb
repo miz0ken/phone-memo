@@ -15,10 +15,13 @@ RSpec.describe "StaticPages", type: :request do
 
         get root_path
 
-        expect(response.body).to include("折り返しの依頼")
-        expect(response.body).to include(%(href="#{category_path(category)}"))
-        expect(response.body).to include(%(target="_blank"))
-        expect(response.body).to include(%(rel="noopener"))
+        # ページにはGitHubのリンク（target="_blank"）もあるので、サンプルのリンクそのものを取り出して確かめる
+        link = Nokogiri::HTML(response.body).at_css(%(a[href="#{category_path(category)}"]))
+
+        expect(link).to be_present
+        expect(link.text).to eq "折り返しの依頼"
+        expect(link["target"]).to eq "_blank"
+        expect(link["rel"]).to eq "noopener"
         expect(response.body).not_to include("公開中のサンプルはありません")
       end
 
@@ -54,6 +57,34 @@ RSpec.describe "StaticPages", type: :request do
 
         expect(response.body).to include("公開中のサンプルはありません")
         expect(response.body).not_to include("非公開のサンプル")
+      end
+    end
+
+    describe "データの扱い" do
+      before { get root_path }
+
+      it "見出しが表示される" do
+        expect(response.body).to include("データの扱い")
+      end
+
+      it "READMEの表と同じ内容が表示される（DBはデータベースと書く）" do
+        expect(response.body).to include(
+          "質問項目・選択肢", "サーバー（データベース）", "送る（管理者が登録）",
+          "電話で聞いた内容（メモの文章・相手の名前や連絡先）", "利用者のブラウザ内だけ", "送らない・保存しない"
+        )
+        expect(response.body).not_to include("サーバー（DB）")
+      end
+
+      it "GitHubのリポジトリへのリンクが、新しいタブで開くように表示される" do
+        link = Nokogiri::HTML(response.body).at_css('a[href="https://github.com/miz0ken/phone-memo"]')
+
+        expect(link).to be_present
+        expect(link["target"]).to eq "_blank"
+        expect(link["rel"]).to eq "noopener"
+      end
+
+      it "共有文を貼ったあとの管理は、会社のルールに従うことが表示される" do
+        expect(response.body).to include("コピーした共有文をチャットやメールに貼ったあとの管理は、ご利用の会社のルールに従ってください。")
       end
     end
   end
