@@ -2,4 +2,23 @@
   <h1 class="font-bold text-4xl text-gray-800">電話伝言メモ</h1>
   <%# 説明文は仮。あとで差し替える %>
   <p class="mt-4 text-gray-600">電話を聞きながら、伝言メモをすばやくまとめられるツールです。（仮）</p>
+
+  <section class="mt-10">
+    <h2 class="font-bold text-xl text-gray-800">サンプル</h2>
+    <% if @categories.any? %>
+      <%# 押すと画面を移動するだけなので、ボタンではなくリンクにして、見た目をコピーボタンに合わせる %>
+      <%# target="_blank" で新しいタブで開く。rel="noopener" で、開いた先のページから元のタブを操作できないようにする %>
+      <div class="mt-4 flex flex-wrap justify-center gap-2">
+        <% @categories.each do |category| %>
+          <%= link_to category.title,
+                      category_path(category),
+                      target: "_blank",
+                      rel: "noopener",
+                      class: "max-w-full break-words rounded-md border border-blue-600 bg-blue-600 px-4 py-2 text-white hover:border-blue-700 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2" %>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="mt-4 text-gray-600">公開中のサンプルはありません</p>
+    <% end %>
+  </section>
 </div>
