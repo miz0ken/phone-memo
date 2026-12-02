@@ -65,4 +65,21 @@ RSpec.describe Category, type: :model do
       expect(category).to be_published
     end
   end
+
+  describe ".sorted" do
+    it "sort_orderの小さい順に並ぶ" do
+      third = create(:category, sort_order: 3)
+      first = create(:category, sort_order: 1)
+      second = create(:category, sort_order: 2)
+
+      expect(Category.sorted).to eq [ first, second, third ]
+    end
+
+    it "sort_orderが同じならidの小さい順に並ぶ" do
+      older = create(:category, sort_order: 1)
+      newer = create(:category, sort_order: 1)
+
+      expect(Category.sorted).to eq [ older, newer ]
+    end
+  end
 end
