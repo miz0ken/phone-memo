@@ -103,8 +103,10 @@ jobs:
       - name: Build Tailwind CSS
         run: bin/rails tailwindcss:build
 
+      # db:prepare は DB を新しく作ったときに seed まで入れてしまうので使わない。
+      # db:test:prepare は schema.rb の表の形だけを読み込む（seed は入らない）
       - name: Prepare test database
-        run: bin/rails db:prepare
+        run: bin/rails db:test:prepare
 
       - name: Run RSpec
         run: bundle exec rspec
