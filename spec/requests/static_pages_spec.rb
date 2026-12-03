@@ -9,6 +9,13 @@ RSpec.describe "StaticPages", type: :request do
       expect(response.body).to include("電話伝言メモ")
     end
 
+    it "ログインしていなくても開ける（ログイン画面へ移らない）" do
+      get root_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response).not_to redirect_to(new_session_path)
+    end
+
     context "公開中のサンプルがあるとき" do
       it "サンプル名のボタンが、聞き取り画面を新しいタブで開くリンクとして表示される" do
         category = create(:category, title: "折り返しの依頼")

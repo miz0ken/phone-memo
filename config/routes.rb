@@ -13,4 +13,14 @@ Rails.application.routes.draw do
   root "static_pages#top"
 
   resources :categories, only: :show
+
+  # 管理者のログイン（/session/new）・ログイン処理（POST /session）・ログアウト（DELETE /session）
+  # パスワードリセットはMVPでは使わないので、generator が作った passwords のルートは消している
+  resource :session, only: %i[new create destroy]
+
+  # 管理画面。URLは /admin から始まり、コントローラーは app/controllers/admin/ に置く
+  namespace :admin do
+    # 管理画面トップ（/admin）。ログイン後はここへ移る
+    root "top#index"
+  end
 end

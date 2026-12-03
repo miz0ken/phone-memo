@@ -1,0 +1,12 @@
+<% content_for(:title, "管理画面｜電話伝言メモ") %>
+
+<div class="w-full">
+  <h1 class="font-bold text-2xl text-gray-800">管理画面</h1>
+
+  <%# button_to は <form> を作る。聞き取り画面には form を置かないので、ログアウトボタンは管理画面にだけ置く %>
+  <%# method: :delete で、ログアウト（DELETE /session）を送る %>
+  <%= button_to "ログアウト",
+                session_path,
+                method: :delete,
+                class: "mt-6 cursor-pointer rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2" %>
+</div>
