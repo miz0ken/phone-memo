@@ -14,6 +14,25 @@ RSpec.describe "Categories", type: :request do
       expect(response.body).to include("注文受付", "取引先の区分", "新規", "会社名")
     end
 
+    it "ログインしていなくても開ける（ログイン画面へ移らない）" do
+      category = create(:category)
+
+      get category_path(category)
+
+      expect(response).to have_http_status(:ok)
+      expect(response).not_to redirect_to(new_session_path)
+    end
+
+    it "ログインしているときも、入力内容を送信するフォームはない（ログアウトボタンは置かない）" do
+      sign_in_as(create(:user))
+      category = create(:category)
+      create(:question, category: category)
+
+      get category_path(category)
+
+      expect(response.body).not_to include("<form")
+    end
+
     it "非公開のサンプルは404になる" do
       category = create(:category, visibility: :unpublished)
 
