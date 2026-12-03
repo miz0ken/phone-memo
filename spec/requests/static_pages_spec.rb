@@ -87,5 +87,16 @@ RSpec.describe "StaticPages", type: :request do
         expect(response.body).to include("コピーした共有文をチャットやメールに貼ったあとの管理は、ご利用の会社のルールに従ってください。")
       end
     end
+
+    it "感想フォームへのリンクが、新しいタブで開くように表示される" do
+      get root_path
+
+      link = Nokogiri::HTML(response.body).at_css('a[href="https://forms.gle/Ubj4RBYUVqjKm4qJ6"]')
+
+      expect(link).to be_present
+      expect(link.text).to eq "感想を送る（Googleフォーム）"
+      expect(link["target"]).to eq "_blank"
+      expect(link["rel"]).to eq "noopener"
+    end
   end
 end

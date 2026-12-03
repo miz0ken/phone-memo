@@ -1,0 +1,10 @@
+<%# 感想フォーム（Googleフォーム）へのリンク。URLはこのファイルにだけ書き、TOPと聞き取り画面から render で呼び出す %>
+<%# 目立たせすぎないよう、小さめの灰色の文字にする。置く場所の余白は、呼び出す側で決める %>
+<%# target="_blank" で新しいタブで開く。rel="noopener" で、開いた先のページから元のタブを操作できないようにする %>
+<p class="text-center text-sm text-gray-500">
+  <%= link_to "感想を送る（Googleフォーム）",
+              "https://forms.gle/Ubj4RBYUVqjKm4qJ6",
+              target: "_blank",
+              rel: "noopener",
+              class: "underline hover:text-gray-700" %>
+</p>
