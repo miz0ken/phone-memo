@@ -185,6 +185,30 @@ RSpec.describe "Categories", type: :request do
       end
     end
 
+    describe "感想フォームへのリンク" do
+      let(:form_url) { "https://forms.gle/Ubj4RBYUVqjKm4qJ6" }
+
+      before do
+        category = create(:category)
+        create(:question, category: category)
+        get category_path(category)
+      end
+
+      it "新しいタブで開くように表示される" do
+        link = Nokogiri::HTML(response.body).at_css(%(a[href="#{form_url}"]))
+
+        expect(link).to be_present
+        expect(link.text).to eq "感想を送る（Googleフォーム）"
+        expect(link["target"]).to eq "_blank"
+        expect(link["rel"]).to eq "noopener"
+      end
+
+      it "入力やコピーの邪魔にならないよう、コピーボタンより下にある" do
+        body = response.body
+        expect(body.index("メモをコピー")).to be < body.index(form_url)
+      end
+    end
+
     it "質問と選択肢がsort_orderの順に表示される" do
       category = create(:category)
       create(:question, category: category, content: "二番目の質問", sort_order: 2)
