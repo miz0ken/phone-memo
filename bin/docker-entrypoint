@@ -3,6 +3,11 @@
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare
+
+  # 起動のたびに seed を流す（管理者アカウントなど。何回流しても二重にならない作り）。
+  # このファイルは bash -e で動くため、失敗したコマンドがあるとそこで止まってしまう。
+  # seed が失敗してもサーバーは起動させたいので、|| で失敗を受け止めて先に進む。
+  ./bin/rails db:seed || echo "seedに失敗しました。サーバーはそのまま起動します"
 fi
 
 exec "${@}"
