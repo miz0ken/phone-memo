@@ -3,6 +3,11 @@ require "rails_helper"
 RSpec.describe "Admin::Questions", type: :request do
   let(:category) { create(:category, title: "注文受付") }
 
+  # サンプル詳細の質問の表の各行から、質問名・種類・必須・並び順の4列の文字を取り出す（5列目の「操作」は除く）
+  def question_rows(body)
+    Nokogiri::HTML(body).css("#questions tbody tr").map { |tr| tr.css("td").first(4).map { |td| td.text.strip } }
+  end
+
   describe "GET /admin/categories/:category_id/questions/new（作成フォーム）" do
     context "ログインしていないとき" do
       it "ログイン画面へ移る" do
@@ -67,10 +72,8 @@ RSpec.describe "Admin::Questions", type: :request do
         expect(response).to redirect_to(admin_category_path(category))
 
         follow_redirect!
-        html = Nokogiri::HTML(response.body)
-        expect(html.at_css("#notice").text).to eq "質問を追加しました"
-        rows = html.css("#questions tbody tr").map { |tr| tr.css("td").map { |td| td.text.strip } }
-        expect(rows).to eq [ [ "会社名", "自由入力", "必須", "2" ] ]
+        expect(Nokogiri::HTML(response.body).at_css("#notice").text).to eq "質問を追加しました"
+        expect(question_rows(response.body)).to eq [ [ "会社名", "自由入力", "必須", "2" ] ]
       end
 
       it "必須のチェックを外して送ると、任意で保存される" do
@@ -119,6 +122,138 @@ RSpec.describe "Admin::Questions", type: :request do
 
         expect(Question.last.category).to eq category
         expect(other.questions).to be_empty
+      end
+    end
+  end
+
+  describe "GET /admin/questions/:id/edit（編集フォーム）" do
+    let(:question) do
+      create(:question, category: category, content: "会社名", answer_type: :free_text, required: true, sort_order: 3)
+    end
+
+    context "ログインしていないとき" do
+      it "ログイン画面へ移る" do
+        get edit_admin_question_path(question)
+
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログインしているとき" do
+      before { sign_in_as(create(:user)) }
+
+      it "今の値が入ったフォームが開き、送り先は更新（PATCH）になっている" do
+        get edit_admin_question_path(question)
+
+        expect(response).to have_http_status(:ok)
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("h1").text).to eq "質問を編集する"
+        expect(html.at_css("#category_title").text).to eq "サンプル：注文受付"
+
+        form = html.at_css(%(form[action="#{admin_question_path(question)}"]))
+        expect(form).to be_present
+        expect(form.at_css('input[name="_method"]')["value"]).to eq "patch"
+        expect(form.at_css('input[name="question[content]"]')["value"]).to eq "会社名"
+        expect(form.at_css('input[name="question[answer_type]"][value="free_text"]')["checked"]).to eq "checked"
+        expect(form.at_css('input[type="checkbox"][name="question[required]"]')["checked"]).to eq "checked"
+        expect(form.at_css('input[name="question[sort_order]"]')["value"]).to eq "3"
+
+        expect(html.at_css(%(a[href="#{admin_category_path(category)}"])).text).to eq "サンプル詳細へ戻る"
+      end
+
+      it "存在しないIDは404になる" do
+        get edit_admin_question_path(id: 0)
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe "PATCH /admin/questions/:id（更新）" do
+    let!(:question) do
+      create(:question, category: category, content: "会社名", answer_type: :selection, required: true, sort_order: 3)
+    end
+    let(:valid_params) do
+      { question: { content: "ご担当者名", answer_type: "selection", required: "0", sort_order: 5 } }
+    end
+
+    context "ログインしていないとき" do
+      it "ログイン画面へ移り、データは変わらない" do
+        patch admin_question_path(question), params: valid_params
+
+        expect(response).to redirect_to(new_session_path)
+        expect(question.reload).to have_attributes(content: "会社名", required: true, sort_order: 3)
+      end
+    end
+
+    context "ログインしているとき" do
+      before { sign_in_as(create(:user)) }
+
+      it "正しく入力すると更新され、その質問のサンプル詳細へ戻ってメッセージと新しい内容が表示される" do
+        patch admin_question_path(question), params: valid_params
+
+        expect(question.reload).to have_attributes(content: "ご担当者名", answer_type: "selection", required: false, sort_order: 5)
+        expect(response).to redirect_to(admin_category_path(category))
+
+        follow_redirect!
+        expect(Nokogiri::HTML(response.body).at_css("#notice").text).to eq "質問を更新しました"
+        expect(question_rows(response.body)).to eq [ [ "ご担当者名", "選択式", "任意", "5" ] ]
+      end
+
+      it "質問文が空だと更新されず、日本語のエラーが出て、入力した内容は残る" do
+        params = { question: { content: "", answer_type: "free_text", required: "0", sort_order: 8 } }
+
+        patch admin_question_path(question), params: params
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(question.reload).to have_attributes(content: "会社名", answer_type: "selection", required: true, sort_order: 3)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("#error_explanation").text).to include("質問文を入力してください")
+        expect(html.at_css('input[name="question[content]"]')["value"]).to be_blank
+        expect(html.at_css('input[name="question[answer_type]"][value="free_text"]')["checked"]).to eq "checked"
+        expect(html.at_css('input[type="checkbox"][name="question[required]"]')["checked"]).to be_nil
+        expect(html.at_css('input[name="question[sort_order]"]')["value"]).to eq "8"
+        # 出し直したフォームも、同じ質問の更新へ送る
+        expect(html.at_css(%(form[action="#{admin_question_path(question)}"]))).to be_present
+      end
+
+      it "選択肢が残っている質問を自由入力に変えると、エラーが出て、種類も選択肢も変わらない" do
+        choice = create(:choice, question: question)
+        params = { question: { content: "会社名", answer_type: "free_text", required: "1", sort_order: 3 } }
+
+        patch admin_question_path(question), params: params
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(Nokogiri::HTML(response.body).at_css("#error_explanation").text)
+          .to include("種類は選択肢が残っているため、自由入力に変更できません")
+        expect(question.reload).to be_selection
+        expect(Choice.exists?(choice.id)).to be true
+      end
+
+      it "自由入力の質問は、選択式に変えられる" do
+        question.update!(answer_type: :free_text)
+        params = { question: { content: "会社名", answer_type: "selection", required: "1", sort_order: 3 } }
+
+        patch admin_question_path(question), params: params
+
+        expect(response).to redirect_to(admin_category_path(category))
+        expect(question.reload).to be_selection
+      end
+
+      it "フォームに別のサンプルの category_id を混ぜて送っても、質問のサンプルは変わらない" do
+        other = create(:category)
+        params = { question: valid_params[:question].merge(category_id: other.id) }
+
+        patch admin_question_path(question), params: params
+
+        expect(question.reload.category).to eq category
+      end
+
+      it "存在しないIDは404になる" do
+        patch admin_question_path(id: 0), params: valid_params
+
+        expect(response).to have_http_status(:not_found)
       end
     end
   end
