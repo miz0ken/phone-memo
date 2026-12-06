@@ -1,0 +1,18 @@
+<%# 質問の「編集」リンクと削除ボタン。サンプル詳細の質問の表で使う（質問の詳細ページ #33 でも使う） %>
+<%# button_to は <form> を作るので、そのままだと改行される。flex で「編集」と横に並べる %>
+<div class="flex items-center gap-4">
+  <%# どの行にも「編集」「削除」が並ぶので、画面読み上げソフトには「〇〇を編集」と伝わるように、質問文を足す %>
+  <%# sr-only は、画面には出さずに、読み上げにだけ使われる文字にする Tailwind のクラス %>
+  <%= link_to edit_admin_question_path(question), class: "text-blue-600 underline hover:text-blue-700" do %>
+    <span class="sr-only"><%= question.content %>を</span>編集
+  <% end %>
+
+  <%# データを消す操作なので、リンクではなくボタン（DELETE を送る小さなフォーム）にする %>
+  <%# data-turbo-confirm を付けると、送る前に Turbo がブラウザの確認メッセージを出す。キャンセルすると何も送らない %>
+  <%= button_to admin_question_path(question),
+                method: :delete,
+                form: { data: { turbo_confirm: "『#{question.content}』を削除します。この質問の選択肢もすべて消えます。よろしいですか？" } },
+                class: "cursor-pointer rounded-md border border-red-600 bg-white px-3 py-1 text-red-700 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2" do %>
+    <span class="sr-only"><%= question.content %>を</span>削除
+  <% end %>
+</div>
