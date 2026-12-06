@@ -1,6 +1,13 @@
 <% content_for(:title, "サンプル一覧｜管理画面｜電話伝言メモ") %>
 
-<h1 class="font-bold text-2xl text-gray-800">サンプル一覧</h1>
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <h1 class="font-bold text-2xl text-gray-800">サンプル一覧</h1>
+
+  <%# 押すと作成フォームへ移るだけなので、ボタンではなくリンクにして、見た目をボタンに合わせる %>
+  <%= link_to "新しいサンプルを作る",
+              new_admin_category_path,
+              class: "rounded-md border border-blue-600 bg-blue-600 px-4 py-2 text-white hover:border-blue-700 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2" %>
+</div>
 
 <%# 非公開のサンプルも含めて、並び順（sort_order）の順に表示する。詳細ページ（#29）ができたら、名前からリンクする %>
 <% if @categories.any? %>

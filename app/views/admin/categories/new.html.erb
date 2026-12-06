@@ -1,0 +1,9 @@
+<% content_for(:title, "新しいサンプルを作る｜管理画面｜電話伝言メモ") %>
+
+<h1 class="font-bold text-2xl text-gray-800">新しいサンプルを作る</h1>
+
+<%= render "form", category: @category %>
+
+<p class="mt-8">
+  <%= link_to "サンプル一覧へ戻る", admin_root_path, class: "text-blue-600 underline hover:text-blue-700" %>
+</p>

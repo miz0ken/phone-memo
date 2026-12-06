@@ -1,0 +1,53 @@
+<%# サンプルのフォーム。作成（new）で使う。あとで編集の画面でも使い回せるように、別のファイルに分けている %>
+<%# model: [:admin, category] で、送り先が管理画面の URL（POST /admin/categories）になる %>
+<%= form_with model: [ :admin, category ], class: "mt-6 max-w-xl space-y-6" do |form| %>
+  <%# 保存できなかったときのエラー。role="alert" で、画面読み上げソフトにもすぐ伝える %>
+  <% if category.errors.any? %>
+    <div id="error_explanation" role="alert" class="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+      <p class="font-bold">入力内容を確認してください</p>
+      <ul class="mt-2 list-disc pl-5">
+        <% category.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div>
+    <%# ラベルの文字（「タイトル」）は config/locales/ja.yml の項目名から自動で入る %>
+    <%= form.label :title, class: "block font-bold text-gray-800" %>
+    <%= form.text_field :title,
+                        required: true,
+                        maxlength: Category::TITLE_MAX_LENGTH,
+                        class: "mt-2 w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400" %>
+    <p class="mt-1 text-sm text-gray-600"><%= Category::TITLE_MAX_LENGTH %>文字以内</p>
+  </div>
+
+  <%# 選択肢が2つだけなので、プルダウンではなく、一目で分かるラジオボタンにする %>
+  <%# fieldset と legend で、2つのラジオボタンが「公開状態」の選択肢だと伝える %>
+  <fieldset>
+    <legend class="font-bold text-gray-800"><%= Category.human_attribute_name(:visibility) %></legend>
+    <div class="mt-2 flex gap-6">
+      <% Category.visibility_options.each do |label, value| %>
+        <div class="flex items-center gap-2">
+          <%= form.radio_button :visibility, value, class: "h-4 w-4" %>
+          <%= form.label :visibility, label, value: value, class: "text-gray-800" %>
+        </div>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <div>
+    <%= form.label :sort_order, class: "block font-bold text-gray-800" %>
+    <%= form.number_field :sort_order,
+                          required: true,
+                          min: Category::SORT_ORDER_RANGE.min,
+                          max: Category::SORT_ORDER_RANGE.max,
+                          step: 1,
+                          class: "mt-2 w-40 rounded-md border border-gray-300 px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400" %>
+    <p class="mt-1 text-sm text-gray-600">小さい数ほど上に並びます（<%= Category::SORT_ORDER_RANGE.min %>〜<%= Category::SORT_ORDER_RANGE.max %>）</p>
+  </div>
+
+  <%= form.submit "保存する",
+                  class: "cursor-pointer rounded-md border border-blue-600 bg-blue-600 px-4 py-2 text-white hover:border-blue-700 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2" %>
+<% end %>

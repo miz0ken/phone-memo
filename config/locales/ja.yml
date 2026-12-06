@@ -1,0 +1,26 @@
+# 日本語の翻訳。config/application.rb で、日本語（ja）を初めの言語にしている
+# ここにない翻訳は、英語（Rails に入っている翻訳）で出る
+# バリデーションの種類を増やしたら、そのエラー文を errors.messages に足すこと
+ja:
+  activerecord:
+    # モデルの名前と、項目の名前。エラー文やフォームのラベルに使われる
+    models:
+      category: サンプル
+    attributes:
+      category:
+        title: タイトル
+        visibility: 公開状態
+        sort_order: 並び順
+
+  errors:
+    # エラー文の形。「タイトル」＋「を入力してください」のように、項目名とエラー文をつなげる
+    format: "%{attribute}%{message}"
+    messages:
+      blank: を入力してください
+      required: を入力してください
+      inclusion: は一覧にありません
+      not_a_number: は数字で入力してください
+      not_an_integer: は整数で入力してください
+      too_long: は%{count}文字以内で入力してください
+      greater_than_or_equal_to: は%{count}以上にしてください
+      less_than_or_equal_to: は%{count}以下にしてください
