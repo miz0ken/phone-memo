@@ -26,6 +26,11 @@ Rails.application.routes.draw do
     # サンプルの作成フォーム（/admin/categories/new）と、保存（POST /admin/categories）
     # 編集フォーム（/admin/categories/:id/edit）と、更新（PATCH /admin/categories/:id）
     # 削除（DELETE /admin/categories/:id）と、詳細（/admin/categories/:id）
-    resources :categories, only: %i[show new create edit update destroy]
+    resources :categories, only: %i[show new create edit update destroy] do
+      # 質問の作成フォーム（/admin/categories/:category_id/questions/new）と、保存（POST /admin/categories/:category_id/questions）
+      # shallow: true（浅いネスト）にするので、あとで足す編集・削除・詳細は /admin/questions/:id の形になる
+      # 質問は id だけで決まるので、作るときだけ、どのサンプルの質問かを URL に入れる
+      resources :questions, only: %i[new create], shallow: true
+    end
   end
 end

@@ -187,6 +187,13 @@ RSpec.describe "Admin::Categories", type: :request do
         expect(question_rows(response.body).map(&:first)).to eq [ "会社名" ]
       end
 
+      it "そのサンプルの質問の作成フォームへの「質問を追加」リンクがある（質問が0件のときも出る）" do
+        get admin_category_path(category)
+
+        link = Nokogiri::HTML(response.body).at_css(%(a[href="#{new_admin_category_question_path(category)}"]))
+        expect(link.text).to eq "質問を追加"
+      end
+
       it "質問が1つもないときは「質問はまだありません」と出て、表はない" do
         get admin_category_path(category)
 

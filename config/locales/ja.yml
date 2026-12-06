@@ -7,6 +7,7 @@ ja:
     models:
       category: サンプル
       user: 管理者
+      question: 質問
     attributes:
       category:
         title: タイトル
@@ -16,6 +17,12 @@ ja:
         email_address: メールアドレス
         password: パスワード
         password_confirmation: 確認用パスワード
+      question:
+        category: サンプル
+        content: 質問文
+        answer_type: 種類
+        required: 必須
+        sort_order: 並び順
 
   errors:
     # エラー文の形。「タイトル」＋「を入力してください」のように、項目名とエラー文をつなげる

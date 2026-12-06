@@ -18,13 +18,23 @@ RSpec.describe Question, type: :model do
         expect(question).not_to be_valid
         expect(question.errors[:content]).to be_present
       end
+
+      it "100文字なら有効" do
+        expect(build(:question, content: "あ" * 100)).to be_valid
+      end
+
+      it "101文字だと無効" do
+        question = build(:question, content: "あ" * 101)
+        expect(question).not_to be_valid
+        expect(question.errors[:content]).to be_present
+      end
     end
 
     describe "answer_type" do
-      it "nilだと無効" do
+      it "nilだと無効で、エラーは1つだけ出る" do
         question = build(:question, answer_type: nil)
         expect(question).not_to be_valid
-        expect(question.errors[:answer_type]).to be_present
+        expect(question.errors[:answer_type].size).to eq 1
       end
 
       it "selectionとfree_text以外の値だと無効" do
@@ -72,6 +82,45 @@ RSpec.describe Question, type: :model do
         expect(question).not_to be_valid
         expect(question.errors[:sort_order]).to be_present
       end
+
+      it "0だと無効" do
+        question = build(:question, sort_order: 0)
+        expect(question).not_to be_valid
+        expect(question.errors[:sort_order]).to be_present
+      end
+
+      it "1と9999なら有効" do
+        expect(build(:question, sort_order: 1)).to be_valid
+        expect(build(:question, sort_order: 9999)).to be_valid
+      end
+
+      it "10000だと無効" do
+        question = build(:question, sort_order: 10000)
+        expect(question).not_to be_valid
+        expect(question.errors[:sort_order]).to be_present
+      end
+    end
+
+    describe "エラーメッセージ" do
+      it "日本語で出る" do
+        question = Question.new(category: nil, content: "", answer_type: nil, sort_order: "abc")
+        question.valid?
+        expect(question.errors.full_messages).to contain_exactly(
+          "サンプルを入力してください",
+          "質問文を入力してください",
+          "種類は一覧にありません",
+          "並び順は数字で入力してください"
+        )
+      end
+
+      it "範囲や長さのエラーも日本語で出る" do
+        question = build(:question, content: "あ" * 101, sort_order: 0)
+        question.valid?
+        expect(question.errors.full_messages).to contain_exactly(
+          "質問文は100文字以内で入力してください",
+          "並び順は1以上にしてください"
+        )
+      end
     end
 
     describe "選択肢が残っている質問の自由入力への変更" do
@@ -101,6 +150,36 @@ RSpec.describe Question, type: :model do
         question.content = "変更後の質問"
         expect(question).to be_valid
       end
+    end
+  end
+
+  describe "初めの値" do
+    it "種類は選択式、必須は false（任意）になる" do
+      question = Question.new
+      expect(question).to be_selection
+      expect(question.required).to be false
+    end
+  end
+
+  describe ".answer_type_options" do
+    it "「選択式」「自由入力」の順に、[表示する日本語, 保存する値] の組で返す" do
+      expect(Question.answer_type_options).to eq [ [ "選択式", "selection" ], [ "自由入力", "free_text" ] ]
+    end
+  end
+
+  describe ".next_sort_order" do
+    let(:category) { create(:category) }
+
+    it "サンプルの質問が1つもなければ1を返す" do
+      expect(category.questions.next_sort_order).to eq 1
+    end
+
+    it "そのサンプルの質問のいちばん大きい並び順の次の数を返し、ほかのサンプルの質問は数えない" do
+      create(:question, category: category, sort_order: 3)
+      create(:question, category: category, sort_order: 7)
+      create(:question, sort_order: 50)
+
+      expect(category.questions.next_sort_order).to eq 8
     end
   end
 

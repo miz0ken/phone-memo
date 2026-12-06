@@ -1,0 +1,11 @@
+<% content_for(:title, "質問を追加する｜#{@category.title}｜管理画面｜電話伝言メモ") %>
+
+<h1 class="font-bold text-2xl text-gray-800">質問を追加する</h1>
+<%# どのサンプルに質問を足すのかが分かるように、サンプル名を出す %>
+<p id="category_title" class="mt-2 break-words text-gray-600">サンプル：<%= @category.title %></p>
+
+<%= render "form", question: @question %>
+
+<p class="mt-8">
+  <%= link_to "サンプル詳細へ戻る", admin_category_path(@category), class: "text-blue-600 underline hover:text-blue-700" %>
+</p>
