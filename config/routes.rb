@@ -20,7 +20,7 @@ Rails.application.routes.draw do
 
   # 管理画面。URLは /admin から始まり、コントローラーは app/controllers/admin/ に置く
   namespace :admin do
-    # 管理画面トップ（/admin）。ログイン後はここへ移る
-    root "top#index"
+    # 管理画面トップ（/admin）はサンプル一覧。ログイン後はここへ移る
+    root "categories#index"
   end
 end

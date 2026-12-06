@@ -66,6 +66,16 @@ RSpec.describe Category, type: :model do
     end
   end
 
+  describe "#visibility_label" do
+    it "publishedなら「公開」を返す" do
+      expect(build(:category, visibility: :published).visibility_label).to eq "公開"
+    end
+
+    it "unpublishedなら「非公開」を返す" do
+      expect(build(:category, visibility: :unpublished).visibility_label).to eq "非公開"
+    end
+  end
+
   describe ".sorted" do
     it "sort_orderの小さい順に並ぶ" do
       third = create(:category, sort_order: 3)
