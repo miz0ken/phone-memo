@@ -2,7 +2,8 @@ class Category < ApplicationRecord
   TITLE_MAX_LENGTH = 50
   SORT_ORDER_RANGE = 1..9999
 
-  has_many :questions, -> { order(:sort_order) }, dependent: :destroy
+  # 質問は並び順の小さい順。並び順が同じなら id の順にして、毎回同じ並びになるようにする（sorted と同じ考え方）
+  has_many :questions, -> { order(:sort_order, :id) }, dependent: :destroy
 
   # validate: true で、「公開」「非公開」以外の値や空のときは無効になる（空のチェックもこれに含まれる）
   enum :visibility, { unpublished: 0, published: 1 }, validate: true

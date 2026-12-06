@@ -1,0 +1,53 @@
+<% content_for(:title, "#{@category.title}｜管理画面｜電話伝言メモ") %>
+
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <h1 class="break-words font-bold text-2xl text-gray-800"><%= @category.title %></h1>
+
+  <%# 「編集」リンクと削除ボタン。一覧と同じものを使う %>
+  <%= render "actions", category: @category %>
+</div>
+
+<%# 項目名と値の組なので、説明リスト（dl）で表示する %>
+<dl class="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-gray-700">
+  <dt class="font-bold"><%= Category.human_attribute_name(:visibility) %></dt>
+  <dd id="category_visibility"><%= @category.visibility_label %></dd>
+  <dt class="font-bold"><%= Category.human_attribute_name(:sort_order) %></dt>
+  <dd id="category_sort_order"><%= @category.sort_order %></dd>
+</dl>
+
+<section class="mt-10">
+  <h2 class="font-bold text-xl text-gray-800">質問</h2>
+
+  <%# 質問は並び順で表示する。質問の詳細（#33）と追加（#30）ができたら、ここからつなぐ %>
+  <% if @questions.any? %>
+    <%# 幅が狭い画面では、表がはみ出さないように横にスクロールできるようにする %>
+    <div class="mt-4 overflow-x-auto">
+      <table id="questions" class="w-full border-collapse text-sm text-gray-700">
+        <thead>
+          <tr class="bg-gray-50">
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">質問名</th>
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">種類</th>
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">必須</th>
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">並び順</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @questions.each do |question| %>
+            <tr>
+              <td class="border border-gray-300 px-3 py-2 break-words"><%= question.content %></td>
+              <td class="border border-gray-300 px-3 py-2"><%= question.answer_type_label %></td>
+              <td class="border border-gray-300 px-3 py-2"><%= question.required_label %></td>
+              <td class="border border-gray-300 px-3 py-2"><%= question.sort_order %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="mt-4 text-gray-600">質問はまだありません</p>
+  <% end %>
+</section>
+
+<p class="mt-8">
+  <%= link_to "サンプル一覧へ戻る", admin_root_path, class: "text-blue-600 underline hover:text-blue-700" %>
+</p>

@@ -37,7 +37,8 @@
       </div>
     </header>
 
-    <main class="container mx-auto mt-10 px-5">
+    <%# pb-16 で、ページのいちばん下に余白を取る（聞き取り画面と同じ）。レイアウトに書くので、管理画面の全ページに効く %>
+    <main class="container mx-auto mt-10 px-5 pb-16">
       <%# 保存などのあとのメッセージ（flash）。レイアウトに書くので、管理画面のどのページでも同じ場所に出る %>
       <%# うまくいったとき（notice）は role="status"、うまくいかなかったとき（alert）は role="alert" で、画面読み上げソフトにも伝える %>
       <% if notice = flash[:notice] %>

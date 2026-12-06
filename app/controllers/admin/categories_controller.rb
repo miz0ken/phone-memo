@@ -1,12 +1,19 @@
 # 管理画面のサンプル（Category）を扱うコントローラー
 class Admin::CategoriesController < Admin::BaseController
-  # URL の id でサンプルを探す処理は、使うアクションの前に動かす（削除・詳細を作ったら only: に足す）
+  # URL の id でサンプルを探す処理は、使うアクションの前に動かす
   # ログインのチェックは ApplicationController にあって先に動くので、ログインしていない人には 404 ではなくログイン画面を出す
-  before_action :set_category, only: %i[edit update destroy]
+  before_action :set_category, only: %i[show edit update destroy]
 
   # サンプル一覧（/admin）。非公開のサンプルも含めて、すべてを並び順に表示する
   def index
     @categories = Category.sorted
+  end
+
+  # サンプル詳細。質問は Category の has_many に書いた並び順で取り出す
+  # 表示するのは質問自身の項目だけなので、選択肢は読み込まない（SQL はサンプル1回・質問1回で、質問の数が増えても変わらない）
+  # load で先に読み込んでおく。読み込む前にビューで any? を呼ぶと、「1件でもあるか」を別に SQL で聞いてしまうため
+  def show
+    @questions = @category.questions.load
   end
 
   # 作成フォーム。並び順には、一覧の最後に来る数を初めから入れておく（公開状態は DB の初めの値で「公開」になる）

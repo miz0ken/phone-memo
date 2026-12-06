@@ -70,6 +70,19 @@ RSpec.describe "Admin::Categories", type: :request do
         expect(link.text).to eq "新しいサンプルを作る"
       end
 
+      it "各行のサンプル名が、そのサンプルの詳細ページへのリンクになっている" do
+        first = create(:category, title: "注文受付", sort_order: 1)
+        second = create(:category, title: "予約受付", visibility: :unpublished, sort_order: 2)
+
+        get admin_root_path
+
+        html = Nokogiri::HTML(response.body)
+        [ first, second ].each do |category|
+          link = html.at_css(%(tbody a[href="#{admin_category_path(category)}"]))
+          expect(link.text.strip).to eq category.title
+        end
+      end
+
       it "各行に、そのサンプルの編集フォームへの「編集」リンクがある" do
         first = create(:category, title: "注文受付", sort_order: 1)
         second = create(:category, title: "予約受付", visibility: :unpublished, sort_order: 2)
@@ -100,6 +113,91 @@ RSpec.describe "Admin::Categories", type: :request do
         button = form.at_css("button")
         expect(button.text.strip).to eq "注文受付を削除"
         expect(button.at_css(".sr-only").text).to eq "注文受付を"
+      end
+    end
+  end
+
+  describe "GET /admin/categories/:id（詳細）" do
+    let(:category) { create(:category, title: "注文受付", visibility: :published, sort_order: 3) }
+
+    # 質問の表の各行から、質問名・種類・必須・並び順の文字を取り出す
+    def question_rows(body)
+      Nokogiri::HTML(body).css("#questions tbody tr").map { |tr| tr.css("td").map { |td| td.text.strip } }
+    end
+
+    context "ログインしていないとき" do
+      it "ログイン画面へ移る" do
+        get admin_category_path(category)
+
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログインしているとき" do
+      before { sign_in_as(create(:user)) }
+
+      it "タイトル・公開状態・並び順と、「編集」リンク・削除ボタン・一覧へ戻るリンクがある" do
+        get admin_category_path(category)
+
+        expect(response).to have_http_status(:ok)
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("h1").text).to eq "注文受付"
+        expect(html.at_css("#category_visibility").text).to eq "公開"
+        expect(html.at_css("#category_sort_order").text).to eq "3"
+
+        expect(html.at_css(%(a[href="#{edit_admin_category_path(category)}"])).text.strip).to eq "注文受付を編集"
+
+        form = html.at_css(%(form[action="#{admin_category_path(category)}"]))
+        expect(form.at_css('input[name="_method"]')["value"]).to eq "delete"
+        expect(form["data-turbo-confirm"]).to eq "『注文受付』を削除します。中の質問と選択肢もすべて消えます。よろしいですか？"
+
+        expect(html.at_css(%(a[href="#{admin_root_path}"])).text).to eq "サンプル一覧へ戻る"
+      end
+
+      it "非公開のサンプルも開け、「非公開」と出る" do
+        hidden = create(:category, visibility: :unpublished)
+
+        get admin_category_path(hidden)
+
+        expect(response).to have_http_status(:ok)
+        expect(Nokogiri::HTML(response.body).at_css("#category_visibility").text).to eq "非公開"
+      end
+
+      it "質問が並び順で出て、種類と必須が日本語で出る" do
+        create(:question, category: category, content: "会社名", answer_type: :free_text, required: true, sort_order: 2)
+        create(:question, category: category, content: "そのほか", answer_type: :free_text, required: false, sort_order: 3)
+        create(:question, category: category, content: "取引先の区分", answer_type: :selection, required: true, sort_order: 1)
+
+        get admin_category_path(category)
+
+        expect(question_rows(response.body)).to eq [
+          [ "取引先の区分", "選択式", "必須", "1" ],
+          [ "会社名", "自由入力", "必須", "2" ],
+          [ "そのほか", "自由入力", "任意", "3" ]
+        ]
+        expect(response.body).not_to include("質問はまだありません")
+      end
+
+      it "別のサンプルの質問は出ない" do
+        create(:question, category: category, content: "会社名")
+        create(:question, content: "別のサンプルの質問")
+
+        get admin_category_path(category)
+
+        expect(question_rows(response.body).map(&:first)).to eq [ "会社名" ]
+      end
+
+      it "質問が1つもないときは「質問はまだありません」と出て、表はない" do
+        get admin_category_path(category)
+
+        expect(response.body).to include("質問はまだありません")
+        expect(Nokogiri::HTML(response.body).at_css("#questions")).to be_nil
+      end
+
+      it "存在しないIDは404になる" do
+        get admin_category_path(id: 0)
+
+        expect(response).to have_http_status(:not_found)
       end
     end
   end

@@ -163,6 +163,19 @@ RSpec.describe Category, type: :model do
     end
   end
 
+  describe "#questions" do
+    it "並び順の小さい順に並び、並び順が同じなら作った順（idの順）に並ぶ" do
+      category = create(:category)
+      # 並び順2の質問を3つ、作る順番をずらして作る。あとから作ったものほど id が大きい
+      order2_first_made = create(:question, category: category, sort_order: 2)
+      order1 = create(:question, category: category, sort_order: 1)
+      order2_second_made = create(:question, category: category, sort_order: 2)
+      order2_third_made = create(:question, category: category, sort_order: 2)
+
+      expect(category.questions).to eq [ order1, order2_first_made, order2_second_made, order2_third_made ]
+    end
+  end
+
   describe ".sorted" do
     it "sort_orderの小さい順に並ぶ" do
       third = create(:category, sort_order: 3)

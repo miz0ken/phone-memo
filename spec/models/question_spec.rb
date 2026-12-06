@@ -103,4 +103,24 @@ RSpec.describe Question, type: :model do
       end
     end
   end
+
+  describe "#answer_type_label" do
+    it "選択式なら「選択式」を返す" do
+      expect(build(:question, answer_type: :selection).answer_type_label).to eq "選択式"
+    end
+
+    it "自由入力なら「自由入力」を返す" do
+      expect(build(:question, answer_type: :free_text).answer_type_label).to eq "自由入力"
+    end
+  end
+
+  describe "#required_label" do
+    it "必須なら「必須」を返す" do
+      expect(build(:question, required: true).required_label).to eq "必須"
+    end
+
+    it "必須でなければ「任意」を返す" do
+      expect(build(:question, required: false).required_label).to eq "任意"
+    end
+  end
 end
