@@ -84,6 +84,23 @@ RSpec.describe "Admin::Categories", type: :request do
           expect(link.at_css(".sr-only").text).to eq "#{category.title}を"
         end
       end
+
+      it "各行に、そのサンプルを消す削除ボタンがあり、送る前に確認メッセージが出る" do
+        category = create(:category, title: "注文受付")
+
+        get admin_root_path
+
+        # button_to が作るフォーム。DELETE /admin/categories/:id を送る
+        form = Nokogiri::HTML(response.body).at_css(%(form[action="#{admin_category_path(category)}"]))
+        expect(form).to be_present
+        expect(form.at_css('input[name="_method"]')["value"]).to eq "delete"
+        expect(form["data-turbo-confirm"]).to eq "『注文受付』を削除します。中の質問と選択肢もすべて消えます。よろしいですか？"
+
+        # 画面に見えるのは「削除」。読み上げでは「注文受付を削除」になる
+        button = form.at_css("button")
+        expect(button.text.strip).to eq "注文受付を削除"
+        expect(button.at_css(".sr-only").text).to eq "注文受付を"
+      end
     end
   end
 
@@ -272,6 +289,65 @@ RSpec.describe "Admin::Categories", type: :request do
 
         patch admin_category_path(category), params: { category: { title: "注文受付", visibility: "unpublished", sort_order: 3 } }
         expect(category.reload).to be_unpublished
+
+        get root_path
+        expect(response.body).not_to include("注文受付")
+        expect(response.body).not_to include(%(href="#{category_path(category)}"))
+
+        get category_path(category)
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe "DELETE /admin/categories/:id（削除）" do
+    let!(:category) { create(:category, title: "注文受付", sort_order: 1) }
+    let!(:question) { create(:question, category: category) }
+    let!(:choice) { create(:choice, question: question) }
+
+    context "ログインしていないとき" do
+      it "ログイン画面へ移り、サンプル・質問・選択肢は消えない" do
+        delete admin_category_path(category)
+
+        expect(response).to redirect_to(new_session_path)
+        expect(Category.exists?(category.id)).to be true
+        expect(Question.exists?(question.id)).to be true
+        expect(Choice.exists?(choice.id)).to be true
+      end
+    end
+
+    context "ログインしているとき" do
+      before { sign_in_as(create(:user)) }
+
+      it "サンプルと中の質問・選択肢が消え、一覧へ戻ってメッセージが出る" do
+        create(:category, title: "予約受付", sort_order: 2)
+
+        expect { delete admin_category_path(category) }
+          .to change(Category, :count).by(-1)
+          .and change(Question, :count).by(-1)
+          .and change(Choice, :count).by(-1)
+
+        # 303 で一覧へ戻る。Turbo は移った先を GET で開く
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(admin_root_path)
+
+        follow_redirect!
+        expect(Nokogiri::HTML(response.body).at_css("#notice").text).to eq "サンプルを削除しました"
+        expect(table_rows(response.body)).to eq [ [ "予約受付", "公開", "2" ] ]
+      end
+
+      it "存在しないIDは404になる" do
+        expect { delete admin_category_path(id: 0) }.not_to change(Category, :count)
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "公開中のサンプルを消すと、TOPのボタンが消え、聞き取り画面も開けなくなる" do
+        # 消す前は、TOPにボタンがある
+        get root_path
+        expect(response.body).to include(%(href="#{category_path(category)}"))
+
+        delete admin_category_path(category)
 
         get root_path
         expect(response.body).not_to include("注文受付")

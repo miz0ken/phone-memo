@@ -106,6 +106,26 @@ RSpec.describe Category, type: :model do
     end
   end
 
+  describe "削除" do
+    it "サンプルを消すと、中の質問と選択肢も消え、ほかのサンプルの質問と選択肢は残る" do
+      category = create(:category)
+      question = create(:question, category: category)
+      create_list(:choice, 2, question: question)
+      create(:question, category: category, answer_type: :free_text)
+
+      other_question = create(:question)
+      other_choice = create(:choice, question: other_question)
+
+      expect { category.destroy! }
+        .to change(Category, :count).by(-1)
+        .and change(Question, :count).by(-2)
+        .and change(Choice, :count).by(-2)
+
+      expect(Question.exists?(other_question.id)).to be true
+      expect(Choice.exists?(other_choice.id)).to be true
+    end
+  end
+
   describe ".visibility_options" do
     it "「公開」「非公開」の順に、[表示する日本語, 保存する値] の組で返す" do
       expect(Category.visibility_options).to eq [ [ "公開", "published" ], [ "非公開", "unpublished" ] ]
