@@ -1,0 +1,13 @@
+<% content_for(:title, "質問を編集する｜#{@question.category.title}｜管理画面｜電話伝言メモ") %>
+
+<%# 保存に失敗すると質問文が空のこともあるので、見出しには質問文を入れず、決まった文字にする %>
+<h1 class="font-bold text-2xl text-gray-800">質問を編集する</h1>
+<%# どのサンプルの質問かが分かるように、サンプル名を出す %>
+<p id="category_title" class="mt-2 break-words text-gray-600">サンプル：<%= @question.category.title %></p>
+
+<%# 作成と同じフォームを使う。保存済みの質問を渡すと、送り先は自動で更新（PATCH /admin/questions/:id）になる %>
+<%= render "form", question: @question %>
+
+<p class="mt-8">
+  <%= link_to "サンプル詳細へ戻る", admin_category_path(@question.category), class: "text-blue-600 underline hover:text-blue-700" %>
+</p>

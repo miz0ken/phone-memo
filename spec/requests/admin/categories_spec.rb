@@ -120,9 +120,9 @@ RSpec.describe "Admin::Categories", type: :request do
   describe "GET /admin/categories/:id（詳細）" do
     let(:category) { create(:category, title: "注文受付", visibility: :published, sort_order: 3) }
 
-    # 質問の表の各行から、質問名・種類・必須・並び順の文字を取り出す
+    # 質問の表の各行から、質問名・種類・必須・並び順の4列の文字を取り出す（5列目の「操作」は除く）
     def question_rows(body)
-      Nokogiri::HTML(body).css("#questions tbody tr").map { |tr| tr.css("td").map { |td| td.text.strip } }
+      Nokogiri::HTML(body).css("#questions tbody tr").map { |tr| tr.css("td").first(4).map { |td| td.text.strip } }
     end
 
     context "ログインしていないとき" do
@@ -185,6 +185,17 @@ RSpec.describe "Admin::Categories", type: :request do
         get admin_category_path(category)
 
         expect(question_rows(response.body).map(&:first)).to eq [ "会社名" ]
+      end
+
+      it "質問の表の各行に、その質問の編集フォームへの「編集」リンクがある" do
+        question = create(:question, category: category, content: "会社名")
+
+        get admin_category_path(category)
+
+        link = Nokogiri::HTML(response.body).at_css(%(#questions a[href="#{edit_admin_question_path(question)}"]))
+        # 画面に見えるのは「編集」。読み上げでは「会社名を編集」になる
+        expect(link.text.strip).to eq "会社名を編集"
+        expect(link.at_css(".sr-only").text).to eq "会社名を"
       end
 
       it "そのサンプルの質問の作成フォームへの「質問を追加」リンクがある（質問が0件のときも出る）" do

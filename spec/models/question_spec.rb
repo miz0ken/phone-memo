@@ -150,6 +150,21 @@ RSpec.describe Question, type: :model do
         question.content = "変更後の質問"
         expect(question).to be_valid
       end
+
+      it "自由入力に変更できないときのエラーは日本語で出る" do
+        create(:choice, question: question)
+        question.answer_type = :free_text
+        question.valid?
+        expect(question.errors.full_messages).to eq [ "種類は選択肢が残っているため、自由入力に変更できません" ]
+      end
+    end
+
+    describe "自由入力から選択式への変更" do
+      it "できる" do
+        question = create(:question, answer_type: :free_text)
+        question.answer_type = :selection
+        expect(question).to be_valid
+      end
     end
   end
 
