@@ -25,7 +25,7 @@ Rails.application.routes.draw do
 
     # サンプルの作成フォーム（/admin/categories/new）と、保存（POST /admin/categories）
     # 編集フォーム（/admin/categories/:id/edit）と、更新（PATCH /admin/categories/:id）
-    # 削除（DELETE /admin/categories/:id）
-    resources :categories, only: %i[new create edit update destroy]
+    # 削除（DELETE /admin/categories/:id）と、詳細（/admin/categories/:id）
+    resources :categories, only: %i[show new create edit update destroy]
   end
 end
