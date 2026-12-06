@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <%# 管理画面用のレイアウト。Admin::BaseController で使う %>
+  <%# <head> の中は layouts/application.html.erb と同じ。<head> を直すときは、両方のファイルを直すこと %>
+  <head>
+    <title><%= content_for(:title) || "管理画面｜電話伝言メモ" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="電話伝言メモ">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <%# 管理画面すべてで共通の帯。見出しとログアウトボタンを置く %>
+    <%# 1ページに <h1> は1つにしたいので、ここは <p> にして、<h1> は各ページの題名に使う %>
+    <header class="border-b border-gray-200 bg-gray-50">
+      <div class="container mx-auto flex items-center justify-between gap-4 px-5 py-4">
+        <p class="font-bold text-lg text-gray-800">電話伝言メモ 管理画面</p>
+
+        <%# button_to は <form> を作る。聞き取り画面には form を置かないので、ログアウトボタンは管理画面にだけ置く %>
+        <%# method: :delete で、ログアウト（DELETE /session）を送る %>
+        <%= button_to "ログアウト",
+                      session_path,
+                      method: :delete,
+                      class: "cursor-pointer rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2" %>
+      </div>
+    </header>
+
+    <main class="container mx-auto mt-10 px-5">
+      <%= yield %>
+    </main>
+  </body>
+</html>
