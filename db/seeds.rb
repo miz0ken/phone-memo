@@ -1,7 +1,13 @@
-# 注文受付のサンプル（README「利用例：注文の電話を1件受ける」をもとにしたデータ）
-# カテゴリが1つもないときだけ作成する。何回実行しても二重にならない。
+# このファイルは本番でもコンテナが起動するたびに実行される（bin/docker-entrypoint）。
+# そのため、何回実行してもデータが二重にならないように書く。
 
-ORDER_QUESTIONS = [
+# ===== 1. 注文受付のサンプル =====
+# README「利用例：注文の電話を1件受ける」をもとにしたデータ。
+# カテゴリが1つもないときだけ作成する。
+#
+# 定数ではなく変数にしている理由：テストでseedを2回読み込むと、
+# 定数だと「すでに定義されています」という警告が出るため。
+order_questions = [
   { content: "取引先の区分", answer_type: :selection, required: true, choices: %w[新規 既存 不明] },
   { content: "会社名", answer_type: :free_text, required: true },
   { content: "ご担当者名", answer_type: :free_text, required: true },
@@ -21,13 +27,13 @@ ORDER_QUESTIONS = [
 ].freeze
 
 if Category.exists?
-  puts "カテゴリがすでにあるため、seedをスキップしました"
+  puts "カテゴリがすでにあるため、注文受付のサンプルの作成をスキップしました"
 else
   # 途中で失敗したら全部取り消して、中途半端なデータを残さない
   ActiveRecord::Base.transaction do
     category = Category.create!(title: "注文受付", sort_order: 1)
 
-    ORDER_QUESTIONS.each.with_index(1) do |attrs, question_order|
+    order_questions.each.with_index(1) do |attrs, question_order|
       question = category.questions.create!(
         content: attrs[:content],
         answer_type: attrs[:answer_type],
@@ -42,4 +48,22 @@ else
   end
 
   puts "注文受付のデータを作成しました"
+end
+
+# ===== 2. 管理者アカウント =====
+# メールアドレスとパスワードは環境変数から読む（コードやgitに入るファイルには書かない）。
+# ログにはメールアドレスもパスワードも出さない。
+admin_email = ENV["ADMIN_EMAIL"]
+admin_password = ENV["ADMIN_PASSWORD"]
+
+if admin_email.blank? || admin_password.blank?
+  # 環境変数がないときはエラーで止めず、管理者の作成だけを飛ばす
+  puts "ADMIN_EMAIL / ADMIN_PASSWORD が設定されていないため、管理者の作成をスキップしました"
+elsif User.exists?(email_address: admin_email)
+  # 同じメールアドレスのユーザーがいれば作らない（パスワードも変えない）。
+  # User モデルの normalizes により、大文字・小文字の違いはそろえて探される。
+  puts "管理者はすでにあるため、作成をスキップしました"
+else
+  User.create!(email_address: admin_email, password: admin_password)
+  puts "管理者を作成しました"
 end
