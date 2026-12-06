@@ -1,0 +1,63 @@
+<%# 質問のフォーム。作成（new）で使い、あとで編集（edit）でも使う %>
+<%# ルートが浅いネストなので、送り先の URL の形が作成と編集で違う %>
+<%#   新しい質問なら作成（POST /admin/categories/:category_id/questions） %>
+<%#   保存済みの質問なら更新（PATCH /admin/questions/:id） %>
+<% form_model = question.new_record? ? [ :admin, question.category, question ] : [ :admin, question ] %>
+<%= form_with model: form_model, class: "mt-6 max-w-xl space-y-6" do |form| %>
+  <%# 保存できなかったときのエラー。role="alert" で、画面読み上げソフトにもすぐ伝える %>
+  <% if question.errors.any? %>
+    <div id="error_explanation" role="alert" class="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+      <p class="font-bold">入力内容を確認してください</p>
+      <ul class="mt-2 list-disc pl-5">
+        <% question.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div>
+    <%# ラベルの文字（「質問文」）は config/locales/ja.yml の項目名から自動で入る %>
+    <%= form.label :content, class: "block font-bold text-gray-800" %>
+    <%= form.text_field :content,
+                        required: true,
+                        maxlength: Question::CONTENT_MAX_LENGTH,
+                        class: "mt-2 w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400" %>
+    <p class="mt-1 text-sm text-gray-600"><%= Question::CONTENT_MAX_LENGTH %>文字以内</p>
+  </div>
+
+  <%# fieldset と legend で、2つのラジオボタンが「種類」の選択肢だと伝える %>
+  <fieldset>
+    <legend class="font-bold text-gray-800"><%= Question.human_attribute_name(:answer_type) %></legend>
+    <div class="mt-2 flex gap-6">
+      <% Question.answer_type_options.each do |label, value| %>
+        <div class="flex items-center gap-2">
+          <%= form.radio_button :answer_type, value, class: "h-4 w-4" %>
+          <%= form.label :answer_type, label, value: value, class: "text-gray-800" %>
+        </div>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <div>
+    <%# check_box は、チェックを外したときのために「0」を送る隠し項目も作る。そのため、外すと任意（false）で保存される %>
+    <div class="flex items-center gap-2">
+      <%= form.check_box :required, class: "h-4 w-4" %>
+      <%= form.label :required, "必須の質問にする", class: "font-bold text-gray-800" %>
+    </div>
+  </div>
+
+  <div>
+    <%= form.label :sort_order, class: "block font-bold text-gray-800" %>
+    <%= form.number_field :sort_order,
+                          required: true,
+                          min: Question::SORT_ORDER_RANGE.min,
+                          max: Question::SORT_ORDER_RANGE.max,
+                          step: 1,
+                          class: "mt-2 w-40 rounded-md border border-gray-300 px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400" %>
+    <p class="mt-1 text-sm text-gray-600">小さい数ほど上に並びます（<%= Question::SORT_ORDER_RANGE.min %>〜<%= Question::SORT_ORDER_RANGE.max %>）</p>
+  </div>
+
+  <%= form.submit "保存する",
+                  class: "cursor-pointer rounded-md border border-blue-600 bg-blue-600 px-4 py-2 text-white hover:border-blue-700 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2" %>
+<% end %>

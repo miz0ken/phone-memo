@@ -16,9 +16,16 @@
 </dl>
 
 <section class="mt-10">
-  <h2 class="font-bold text-xl text-gray-800">質問</h2>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h2 class="font-bold text-xl text-gray-800">質問</h2>
 
-  <%# 質問は並び順で表示する。質問の詳細（#33）と追加（#30）ができたら、ここからつなぐ %>
+    <%# 押すと作成フォームへ移るだけなので、ボタンではなくリンクにして、見た目をボタンに合わせる。質問が0件のときも出す %>
+    <%= link_to "質問を追加",
+                new_admin_category_question_path(@category),
+                class: "rounded-md border border-blue-600 bg-blue-600 px-4 py-2 text-white hover:border-blue-700 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2" %>
+  </div>
+
+  <%# 質問は並び順で表示する。質問の詳細（#33）ができたら、ここからつなぐ %>
   <% if @questions.any? %>
     <%# 幅が狭い画面では、表がはみ出さないように横にスクロールできるようにする %>
     <div class="mt-4 overflow-x-auto">
