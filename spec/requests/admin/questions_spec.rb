@@ -257,4 +257,64 @@ RSpec.describe "Admin::Questions", type: :request do
       end
     end
   end
+
+  describe "DELETE /admin/questions/:id（削除）" do
+    let!(:question) { create(:question, category: category, content: "取引先の区分", answer_type: :selection, required: true, sort_order: 1) }
+    let!(:choice) { create(:choice, question: question, content: "新規") }
+    let!(:other_question) { create(:question, category: category, content: "会社名", answer_type: :selection, required: true, sort_order: 2) }
+    let!(:other_choice) { create(:choice, question: other_question, content: "株式会社") }
+
+    context "ログインしていないとき" do
+      it "ログイン画面へ移り、質問も選択肢も消えない" do
+        delete admin_question_path(question)
+
+        expect(response).to redirect_to(new_session_path)
+        expect(Question.exists?(question.id)).to be true
+        expect(Choice.exists?(choice.id)).to be true
+      end
+    end
+
+    context "ログインしているとき" do
+      before { sign_in_as(create(:user)) }
+
+      it "質問とその選択肢が消え、ほかの質問は残り、その質問のサンプル詳細へ戻ってメッセージが出る" do
+        expect { delete admin_question_path(question) }
+          .to change(Question, :count).by(-1)
+          .and change(Choice, :count).by(-1)
+
+        expect(Question.exists?(question.id)).to be false
+        expect(Choice.exists?(choice.id)).to be false
+        expect(Question.exists?(other_question.id)).to be true
+        expect(Choice.exists?(other_choice.id)).to be true
+
+        # 303 でサンプル詳細へ戻る。Turbo は移った先を GET で開く
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(admin_category_path(category))
+
+        follow_redirect!
+        expect(Nokogiri::HTML(response.body).at_css("#notice").text).to eq "質問を削除しました"
+        expect(question_rows(response.body)).to eq [ [ "会社名", "選択式", "必須", "2" ] ]
+      end
+
+      it "存在しないIDは404になり、何も消えない" do
+        expect { delete admin_question_path(id: 0) }.not_to change(Question, :count)
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "消した質問は、聞き取り画面からも消える" do
+        # 消す前は、聞き取り画面に質問と選択肢が出ている
+        get category_path(category)
+        expect(response.body).to include("取引先の区分", "新規")
+
+        delete admin_question_path(question)
+
+        get category_path(category)
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include("取引先の区分")
+        expect(response.body).not_to include("新規")
+        expect(response.body).to include("会社名", "株式会社")
+      end
+    end
+  end
 end

@@ -168,6 +168,23 @@ RSpec.describe Question, type: :model do
     end
   end
 
+  describe "削除" do
+    it "質問を消すと、その質問の選択肢も消え、ほかの質問とその選択肢は残る" do
+      category = create(:category)
+      question = create(:question, category: category)
+      create_list(:choice, 2, question: question)
+      other_question = create(:question, category: category)
+      other_choice = create(:choice, question: other_question)
+
+      expect { question.destroy! }
+        .to change(Question, :count).by(-1)
+        .and change(Choice, :count).by(-2)
+
+      expect(Question.exists?(other_question.id)).to be true
+      expect(Choice.exists?(other_choice.id)).to be true
+    end
+  end
+
   describe "初めの値" do
     it "種類は選択式、必須は false（任意）になる" do
       question = Question.new

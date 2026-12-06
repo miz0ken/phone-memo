@@ -3,8 +3,8 @@ class Admin::QuestionsController < Admin::BaseController
   # 作るときは、URL の category_id から「どのサンプルの質問か」を決める
   # ログインのチェックは ApplicationController にあって先に動くので、ログインしていない人には 404 ではなくログイン画面を出す
   before_action :set_category, only: %i[new create]
-  # 作ったあとの質問は、URL の id だけで探す（浅いネスト）。削除・詳細を作ったら only: に足す
-  before_action :set_question, only: %i[edit update]
+  # 作ったあとの質問は、URL の id だけで探す（浅いネスト）。詳細を作ったら only: に足す
+  before_action :set_question, only: %i[edit update destroy]
 
   # 作成フォーム。並び順には、そのサンプルの質問の最後に来る数を初めから入れておく
   # 種類（選択式）と必須（任意）の初めの値は、Question モデルに書いてある
@@ -38,6 +38,16 @@ class Admin::QuestionsController < Admin::BaseController
       # 保存できないときは、入力した内容とエラーを持ったままフォームを出し直す（422）
       render :edit, status: :unprocessable_content
     end
+  end
+
+  # 削除。その質問の選択肢も、モデルの dependent: :destroy で一緒に消える
+  def destroy
+    # URL にサンプルの id がないので、消す前に、戻り先のサンプルを覚えておく
+    category = @question.category
+    # destroy! は、消せなかったときにエラーにする。消えていないのに「削除しました」と出さないため
+    @question.destroy!
+    # status: :see_other（303）で、移った先のサンプル詳細を GET で開くようにする（Turbo で削除したあとの決まった書き方）
+    redirect_to admin_category_path(category), notice: "質問を削除しました", status: :see_other
   end
 
   private

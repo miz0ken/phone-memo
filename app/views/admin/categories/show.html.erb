@@ -25,7 +25,7 @@
                 class: "rounded-md border border-blue-600 bg-blue-600 px-4 py-2 text-white hover:border-blue-700 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2" %>
   </div>
 
-  <%# 質問は並び順で表示する。質問の詳細（#33）ができたら、ここからつなぐ（「編集」リンクも詳細ページに置く） %>
+  <%# 質問は並び順で表示する。質問の詳細（#33）ができたら、ここからつなぐ（「編集」リンクと削除ボタンも詳細ページに置く） %>
   <% if @questions.any? %>
     <%# 幅が狭い画面では、表がはみ出さないように横にスクロールできるようにする %>
     <div class="mt-4 overflow-x-auto">
@@ -47,10 +47,8 @@
               <td class="border border-gray-300 px-3 py-2"><%= question.required_label %></td>
               <td class="border border-gray-300 px-3 py-2"><%= question.sort_order %></td>
               <td class="border border-gray-300 px-3 py-2">
-                <%# どの行にも「編集」が並ぶので、画面読み上げソフトには「〇〇を編集」と伝わるように、質問文を足す %>
-                <%= link_to edit_admin_question_path(question), class: "text-blue-600 underline hover:text-blue-700" do %>
-                  <span class="sr-only"><%= question.content %>を</span>編集
-                <% end %>
+                <%# 質問の「編集」リンクと削除ボタン（app/views/admin/questions/_actions.html.erb） %>
+                <%= render "admin/questions/actions", question: question %>
               </td>
             </tr>
           <% end %>

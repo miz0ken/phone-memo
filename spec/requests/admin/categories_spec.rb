@@ -198,6 +198,23 @@ RSpec.describe "Admin::Categories", type: :request do
         expect(link.at_css(".sr-only").text).to eq "会社名を"
       end
 
+      it "質問の表の各行に、その質問を消す削除ボタンがあり、送る前に確認メッセージが出る" do
+        question = create(:question, category: category, content: "会社名")
+
+        get admin_category_path(category)
+
+        # button_to が作るフォーム。DELETE /admin/questions/:id を送る
+        form = Nokogiri::HTML(response.body).at_css(%(#questions form[action="#{admin_question_path(question)}"]))
+        expect(form).to be_present
+        expect(form.at_css('input[name="_method"]')["value"]).to eq "delete"
+        expect(form["data-turbo-confirm"]).to eq "『会社名』を削除します。この質問の選択肢もすべて消えます。よろしいですか？"
+
+        # 画面に見えるのは「削除」。読み上げでは「会社名を削除」になる
+        button = form.at_css("button")
+        expect(button.text.strip).to eq "会社名を削除"
+        expect(button.at_css(".sr-only").text).to eq "会社名を"
+      end
+
       it "そのサンプルの質問の作成フォームへの「質問を追加」リンクがある（質問が0件のときも出る）" do
         get admin_category_path(category)
 
