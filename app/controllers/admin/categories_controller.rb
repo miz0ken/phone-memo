@@ -2,7 +2,7 @@
 class Admin::CategoriesController < Admin::BaseController
   # URL の id でサンプルを探す処理は、使うアクションの前に動かす（削除・詳細を作ったら only: に足す）
   # ログインのチェックは ApplicationController にあって先に動くので、ログインしていない人には 404 ではなくログイン画面を出す
-  before_action :set_category, only: %i[edit update]
+  before_action :set_category, only: %i[edit update destroy]
 
   # サンプル一覧（/admin）。非公開のサンプルも含めて、すべてを並び順に表示する
   def index
@@ -40,6 +40,14 @@ class Admin::CategoriesController < Admin::BaseController
       # 保存できないときは、入力した内容とエラーを持ったままフォームを出し直す（422）
       render :edit, status: :unprocessable_content
     end
+  end
+
+  # 削除。中の質問と選択肢も、モデルの dependent: :destroy で一緒に消える
+  def destroy
+    # destroy! は、消せなかったときにエラーにする。消えていないのに「削除しました」と出さないため
+    @category.destroy!
+    # status: :see_other（303）で、移った先の一覧を GET で開くようにする（Turbo で削除したあとの決まった書き方）
+    redirect_to admin_root_path, notice: "サンプルを削除しました", status: :see_other
   end
 
   private

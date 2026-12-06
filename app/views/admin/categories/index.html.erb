@@ -10,7 +10,7 @@
 </div>
 
 <%# 非公開のサンプルも含めて、並び順（sort_order）の順に表示する。詳細ページ（#29）ができたら、名前からリンクする %>
-<%# 各行の「編集」リンクは、詳細ページ（#29）ができたら、そちらにも置く %>
+<%# 各行の「編集」リンクと削除ボタンは、詳細ページ（#29）ができたら、そちらにも置く %>
 <% if @categories.any? %>
   <%# 幅が狭い画面では、表がはみ出さないように横にスクロールできるようにする %>
   <div class="mt-6 overflow-x-auto">
@@ -30,11 +30,23 @@
             <td class="border border-gray-300 px-3 py-2"><%= category.visibility_label %></td>
             <td class="border border-gray-300 px-3 py-2"><%= category.sort_order %></td>
             <td class="border border-gray-300 px-3 py-2">
-              <%# どの行にも「編集」が並ぶので、画面読み上げソフトには「〇〇を編集」と伝わるように、サンプル名を足す %>
-              <%# sr-only は、画面には出さずに、読み上げにだけ使われる文字にする Tailwind のクラス %>
-              <%= link_to edit_admin_category_path(category), class: "text-blue-600 underline hover:text-blue-700" do %>
-                <span class="sr-only"><%= category.title %>を</span>編集
-              <% end %>
+              <%# button_to は <form> を作るので、そのままだと改行される。flex で「編集」と横に並べる %>
+              <div class="flex items-center gap-4">
+                <%# どの行にも「編集」「削除」が並ぶので、画面読み上げソフトには「〇〇を編集」と伝わるように、サンプル名を足す %>
+                <%# sr-only は、画面には出さずに、読み上げにだけ使われる文字にする Tailwind のクラス %>
+                <%= link_to edit_admin_category_path(category), class: "text-blue-600 underline hover:text-blue-700" do %>
+                  <span class="sr-only"><%= category.title %>を</span>編集
+                <% end %>
+
+                <%# データを消す操作なので、リンクではなくボタン（DELETE を送る小さなフォーム）にする %>
+                <%# data-turbo-confirm を付けると、送る前に Turbo がブラウザの確認メッセージを出す。キャンセルすると何も送らない %>
+                <%= button_to admin_category_path(category),
+                              method: :delete,
+                              form: { data: { turbo_confirm: "『#{category.title}』を削除します。中の質問と選択肢もすべて消えます。よろしいですか？" } },
+                              class: "cursor-pointer rounded-md border border-red-600 bg-white px-3 py-1 text-red-700 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2" do %>
+                  <span class="sr-only"><%= category.title %>を</span>削除
+                <% end %>
+              </div>
             </td>
           </tr>
         <% end %>
