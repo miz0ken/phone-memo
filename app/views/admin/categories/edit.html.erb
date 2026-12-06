@@ -1,0 +1,11 @@
+<% content_for(:title, "サンプルを編集する｜管理画面｜電話伝言メモ") %>
+
+<%# 保存に失敗するとタイトルが空のこともあるので、見出しにはサンプル名を入れず、決まった文字にする %>
+<h1 class="font-bold text-2xl text-gray-800">サンプルを編集する</h1>
+
+<%# 作成と同じフォームを使う。保存済みのサンプルを渡すと、送り先は自動で更新（PATCH /admin/categories/:id）になる %>
+<%= render "form", category: @category %>
+
+<p class="mt-8">
+  <%= link_to "サンプル一覧へ戻る", admin_root_path, class: "text-blue-600 underline hover:text-blue-700" %>
+</p>

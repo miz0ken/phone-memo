@@ -1,5 +1,6 @@
-<%# サンプルのフォーム。作成（new）で使う。あとで編集の画面でも使い回せるように、別のファイルに分けている %>
-<%# model: [:admin, category] で、送り先が管理画面の URL（POST /admin/categories）になる %>
+<%# サンプルのフォーム。作成（new）と編集（edit）の両方で使う %>
+<%# model: [:admin, category] で、送り先が管理画面の URL になる %>
+<%# 新しいサンプルなら作成（POST /admin/categories）、保存済みのサンプルなら更新（PATCH /admin/categories/:id）へ送る %>
 <%= form_with model: [ :admin, category ], class: "mt-6 max-w-xl space-y-6" do |form| %>
   <%# 保存できなかったときのエラー。role="alert" で、画面読み上げソフトにもすぐ伝える %>
   <% if category.errors.any? %>

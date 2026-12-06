@@ -24,6 +24,7 @@ Rails.application.routes.draw do
     root "categories#index"
 
     # サンプルの作成フォーム（/admin/categories/new）と、保存（POST /admin/categories）
-    resources :categories, only: %i[new create]
+    # 編集フォーム（/admin/categories/:id/edit）と、更新（PATCH /admin/categories/:id）
+    resources :categories, only: %i[new create edit update]
   end
 end

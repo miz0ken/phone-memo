@@ -1,6 +1,11 @@
 require "rails_helper"
 
 RSpec.describe "Admin::Categories", type: :request do
+  # 一覧の表の各行から、名前・公開状態・並び順の3列の文字を取り出す（4列目の「操作」は除く）
+  def table_rows(body)
+    Nokogiri::HTML(body).css("tbody tr").map { |tr| tr.css("td").first(3).map { |td| td.text.strip } }
+  end
+
   describe "GET /admin（サンプル一覧）" do
     context "ログインしていないとき" do
       it "ログイン画面へ移る" do
@@ -33,8 +38,7 @@ RSpec.describe "Admin::Categories", type: :request do
 
         get admin_root_path
 
-        rows = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| tr.css("td").map { |td| td.text.strip } }
-        expect(rows).to eq [
+        expect(table_rows(response.body)).to eq [
           [ "公開のサンプル", "公開", "1" ],
           [ "非公開のサンプル", "非公開", "2" ]
         ]
@@ -47,7 +51,7 @@ RSpec.describe "Admin::Categories", type: :request do
 
         get admin_root_path
 
-        rows = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| tr.css("td").map { |td| td.text.strip } }
+        rows = table_rows(response.body)
         expect(rows.map(&:first)).to eq %w[一番目 二番目 三番目]
         expect(rows.map(&:last)).to eq %w[1 2 3]
       end
@@ -64,6 +68,21 @@ RSpec.describe "Admin::Categories", type: :request do
 
         link = Nokogiri::HTML(response.body).at_css(%(a[href="#{new_admin_category_path}"]))
         expect(link.text).to eq "新しいサンプルを作る"
+      end
+
+      it "各行に、そのサンプルの編集フォームへの「編集」リンクがある" do
+        first = create(:category, title: "注文受付", sort_order: 1)
+        second = create(:category, title: "予約受付", visibility: :unpublished, sort_order: 2)
+
+        get admin_root_path
+
+        html = Nokogiri::HTML(response.body)
+        [ first, second ].each do |category|
+          link = html.at_css(%(a[href="#{edit_admin_category_path(category)}"]))
+          # 画面に見えるのは「編集」。読み上げでは、画面に出ない部分も合わせて「〇〇を編集」になる
+          expect(link.text.strip).to eq "#{category.title}を編集"
+          expect(link.at_css(".sr-only").text).to eq "#{category.title}を"
+        end
       end
     end
   end
@@ -125,9 +144,8 @@ RSpec.describe "Admin::Categories", type: :request do
         expect(response).to redirect_to(admin_root_path)
 
         follow_redirect!
-        html = Nokogiri::HTML(response.body)
-        expect(html.at_css("#notice").text).to eq "サンプルを作成しました"
-        expect(html.css("tbody tr td").map { |td| td.text.strip }).to eq [ "予約受付", "非公開", "2" ]
+        expect(Nokogiri::HTML(response.body).at_css("#notice").text).to eq "サンプルを作成しました"
+        expect(table_rows(response.body)).to eq [ [ "予約受付", "非公開", "2" ] ]
       end
 
       it "タイトルが空だと保存されず、日本語のエラーが出て、入力した内容は残る" do
@@ -149,6 +167,118 @@ RSpec.describe "Admin::Categories", type: :request do
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(Nokogiri::HTML(response.body).at_css("#error_explanation").text).to include("並び順は数字で入力してください")
+      end
+    end
+  end
+
+  describe "GET /admin/categories/:id/edit（編集フォーム）" do
+    let(:category) { create(:category, title: "注文受付", visibility: :published, sort_order: 3) }
+
+    context "ログインしていないとき" do
+      it "ログイン画面へ移る" do
+        get edit_admin_category_path(category)
+
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログインしているとき" do
+      before { sign_in_as(create(:user)) }
+
+      it "今の値が入ったフォームが開き、送り先は更新（PATCH）になっている" do
+        get edit_admin_category_path(category)
+
+        expect(response).to have_http_status(:ok)
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("h1").text).to eq "サンプルを編集する"
+
+        form = html.at_css(%(form[action="#{admin_category_path(category)}"]))
+        expect(form).to be_present
+        expect(form.at_css('input[name="_method"]')["value"]).to eq "patch"
+        expect(form.at_css('input[name="category[title]"]')["value"]).to eq "注文受付"
+        expect(form.at_css('input[name="category[sort_order]"]')["value"]).to eq "3"
+        expect(form.at_css('input[name="category[visibility]"][value="published"]')["checked"]).to eq "checked"
+      end
+
+      it "非公開のサンプルも開ける" do
+        hidden = create(:category, visibility: :unpublished)
+
+        get edit_admin_category_path(hidden)
+
+        expect(response).to have_http_status(:ok)
+        expect(Nokogiri::HTML(response.body).at_css('input[name="category[visibility]"][value="unpublished"]')["checked"]).to eq "checked"
+      end
+
+      it "存在しないIDは404になる" do
+        get edit_admin_category_path(id: 0)
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe "PATCH /admin/categories/:id（更新）" do
+    let!(:category) { create(:category, title: "注文受付", visibility: :published, sort_order: 3) }
+    let(:valid_params) { { category: { title: "予約受付", visibility: "published", sort_order: 5 } } }
+
+    context "ログインしていないとき" do
+      it "ログイン画面へ移り、データは変わらない" do
+        patch admin_category_path(category), params: valid_params
+
+        expect(response).to redirect_to(new_session_path)
+        expect(category.reload).to have_attributes(title: "注文受付", sort_order: 3)
+      end
+    end
+
+    context "ログインしているとき" do
+      before { sign_in_as(create(:user)) }
+
+      it "正しく入力すると更新され、一覧へ戻ってメッセージと新しい内容が表示される" do
+        patch admin_category_path(category), params: valid_params
+
+        expect(category.reload).to have_attributes(title: "予約受付", visibility: "published", sort_order: 5)
+        expect(response).to redirect_to(admin_root_path)
+
+        follow_redirect!
+        expect(Nokogiri::HTML(response.body).at_css("#notice").text).to eq "サンプルを更新しました"
+        expect(table_rows(response.body)).to eq [ [ "予約受付", "公開", "5" ] ]
+      end
+
+      it "タイトルが空だと更新されず、日本語のエラーが出て、入力した内容は残る" do
+        params = { category: { title: "", visibility: "unpublished", sort_order: 8 } }
+
+        patch admin_category_path(category), params: params
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(category.reload).to have_attributes(title: "注文受付", visibility: "published", sort_order: 3)
+
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("#error_explanation").text).to include("タイトルを入力してください")
+        expect(html.at_css('input[name="category[title]"]')["value"]).to be_blank
+        expect(html.at_css('input[name="category[sort_order]"]')["value"]).to eq "8"
+        expect(html.at_css('input[name="category[visibility]"][value="unpublished"]')["checked"]).to eq "checked"
+      end
+
+      it "存在しないIDは404になる" do
+        patch admin_category_path(id: 0), params: valid_params
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "公開から非公開に変えると、TOPのボタンが消え、聞き取り画面も開けなくなる" do
+        # 変える前は、TOPにボタンがある
+        get root_path
+        expect(response.body).to include(%(href="#{category_path(category)}"))
+
+        patch admin_category_path(category), params: { category: { title: "注文受付", visibility: "unpublished", sort_order: 3 } }
+        expect(category.reload).to be_unpublished
+
+        get root_path
+        expect(response.body).not_to include("注文受付")
+        expect(response.body).not_to include(%(href="#{category_path(category)}"))
+
+        get category_path(category)
+        expect(response).to have_http_status(:not_found)
       end
     end
   end

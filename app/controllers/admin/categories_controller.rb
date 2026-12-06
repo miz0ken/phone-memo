@@ -1,5 +1,9 @@
 # 管理画面のサンプル（Category）を扱うコントローラー
 class Admin::CategoriesController < Admin::BaseController
+  # URL の id でサンプルを探す処理は、使うアクションの前に動かす（削除・詳細を作ったら only: に足す）
+  # ログインのチェックは ApplicationController にあって先に動くので、ログインしていない人には 404 ではなくログイン画面を出す
+  before_action :set_category, only: %i[edit update]
+
   # サンプル一覧（/admin）。非公開のサンプルも含めて、すべてを並び順に表示する
   def index
     @categories = Category.sorted
@@ -24,7 +28,27 @@ class Admin::CategoriesController < Admin::BaseController
     end
   end
 
+  # 編集フォーム。@category は set_category で用意している
+  def edit
+  end
+
+  # 更新。入力が正しいかの判定は、create と同じく Category モデルのバリデーションに任せる
+  def update
+    if @category.update(category_params)
+      redirect_to admin_root_path, notice: "サンプルを更新しました"
+    else
+      # 保存できないときは、入力した内容とエラーを持ったままフォームを出し直す（422）
+      render :edit, status: :unprocessable_content
+    end
+  end
+
   private
+
+  # URL の id からサンプルを探す。管理画面では非公開のサンプルも扱うので、published で絞らない
+  # 見つからないと ActiveRecord::RecordNotFound になり、Rails が 404 を返す
+  def set_category
+    @category = Category.find(params.expect(:id))
+  end
 
   # フォームから受け取る項目を、タイトル・公開状態・並び順の3つだけに絞る
   def category_params
