@@ -36,6 +36,11 @@ module PhoneMemo
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
+    # 画面の言葉（エラーメッセージや項目名）は日本語にする。翻訳は config/locales/ja.yml に書く
+    config.i18n.default_locale = :ja
+    # ja.yml に翻訳がないものは、英語（Rails に入っている翻訳）で出す。書き忘れても画面が壊れないようにするため
+    config.i18n.fallbacks = [ :en ]
+
     # Don't generate system test files.
     config.generators.system_tests = nil
   end

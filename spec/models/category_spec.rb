@@ -18,13 +18,23 @@ RSpec.describe Category, type: :model do
         expect(category).not_to be_valid
         expect(category.errors[:title]).to be_present
       end
+
+      it "50文字なら有効" do
+        expect(build(:category, title: "あ" * 50)).to be_valid
+      end
+
+      it "51文字だと無効" do
+        category = build(:category, title: "あ" * 51)
+        expect(category).not_to be_valid
+        expect(category.errors[:title]).to be_present
+      end
     end
 
     describe "visibility" do
-      it "nilだと無効" do
+      it "nilだと無効で、エラーは1つだけ出る" do
         category = build(:category, visibility: nil)
         expect(category).not_to be_valid
-        expect(category.errors[:visibility]).to be_present
+        expect(category.errors[:visibility].size).to eq 1
       end
 
       it "unpublishedとpublished以外の値だと無効" do
@@ -56,6 +66,63 @@ RSpec.describe Category, type: :model do
         expect(category).not_to be_valid
         expect(category.errors[:sort_order]).to be_present
       end
+
+      it "0だと無効" do
+        category = build(:category, sort_order: 0)
+        expect(category).not_to be_valid
+        expect(category.errors[:sort_order]).to be_present
+      end
+
+      it "1と9999なら有効" do
+        expect(build(:category, sort_order: 1)).to be_valid
+        expect(build(:category, sort_order: 9999)).to be_valid
+      end
+
+      it "10000だと無効" do
+        category = build(:category, sort_order: 10000)
+        expect(category).not_to be_valid
+        expect(category.errors[:sort_order]).to be_present
+      end
+    end
+
+    describe "エラーメッセージ" do
+      it "日本語で出る" do
+        category = build(:category, title: "", sort_order: "abc")
+        category.valid?
+        expect(category.errors.full_messages).to contain_exactly(
+          "タイトルを入力してください",
+          "並び順は数字で入力してください"
+        )
+      end
+
+      it "範囲や長さのエラーも日本語で出る" do
+        category = build(:category, title: "あ" * 51, sort_order: 0)
+        category.valid?
+        expect(category.errors.full_messages).to contain_exactly(
+          "タイトルは50文字以内で入力してください",
+          "並び順は1以上にしてください"
+        )
+      end
+    end
+  end
+
+  describe ".visibility_options" do
+    it "「公開」「非公開」の順に、[表示する日本語, 保存する値] の組で返す" do
+      expect(Category.visibility_options).to eq [ [ "公開", "published" ], [ "非公開", "unpublished" ] ]
+    end
+  end
+
+  describe ".next_sort_order" do
+    it "サンプルが1件もなければ1を返す" do
+      expect(Category.next_sort_order).to eq 1
+    end
+
+    it "いちばん大きい並び順の次の数を返す" do
+      create(:category, sort_order: 3)
+      create(:category, sort_order: 8)
+      create(:category, sort_order: 5)
+
+      expect(Category.next_sort_order).to eq 9
     end
   end
 

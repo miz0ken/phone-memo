@@ -22,5 +22,8 @@ Rails.application.routes.draw do
   namespace :admin do
     # 管理画面トップ（/admin）はサンプル一覧。ログイン後はここへ移る
     root "categories#index"
+
+    # サンプルの作成フォーム（/admin/categories/new）と、保存（POST /admin/categories）
+    resources :categories, only: %i[new create]
   end
 end

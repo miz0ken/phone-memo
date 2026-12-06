@@ -38,6 +38,15 @@
     </header>
 
     <main class="container mx-auto mt-10 px-5">
+      <%# 保存などのあとのメッセージ（flash）。レイアウトに書くので、管理画面のどのページでも同じ場所に出る %>
+      <%# うまくいったとき（notice）は role="status"、うまくいかなかったとき（alert）は role="alert" で、画面読み上げソフトにも伝える %>
+      <% if notice = flash[:notice] %>
+        <p id="notice" role="status" class="mb-6 rounded-md bg-green-50 px-3 py-2 text-sm font-bold text-green-700"><%= notice %></p>
+      <% end %>
+      <% if alert = flash[:alert] %>
+        <p id="alert" role="alert" class="mb-6 rounded-md bg-red-50 px-3 py-2 text-sm font-bold text-red-700"><%= alert %></p>
+      <% end %>
+
       <%= yield %>
     </main>
   </body>
