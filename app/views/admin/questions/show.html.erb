@@ -37,6 +37,7 @@
           <tr class="bg-gray-50">
             <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">選択肢</th>
             <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">並び順</th>
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -44,6 +45,18 @@
             <tr>
               <td class="border border-gray-300 px-3 py-2 break-words"><%= choice.content %></td>
               <td class="border border-gray-300 px-3 py-2"><%= choice.sort_order %></td>
+              <td class="border border-gray-300 px-3 py-2">
+                <%# データを消す操作なので、リンクではなくボタン（DELETE を送る小さなフォーム）にする %>
+                <%# data-turbo-confirm で、送る前にブラウザの確認メッセージを出す。キャンセルすると何も送らない %>
+                <%# 消せない選択肢（公開中・必須・最後の1件）でもボタンは出す。押すと、どうすれば消せるかがメッセージで分かる %>
+                <%= button_to admin_choice_path(choice),
+                              method: :delete,
+                              form: { data: { turbo_confirm: "『#{choice.content}』を削除します。よろしいですか？" } },
+                              class: "cursor-pointer rounded-md border border-red-600 bg-white px-3 py-1 text-red-700 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2" do %>
+                  <%# どの行にも「削除」が並ぶので、画面読み上げソフトには「〇〇を削除」と伝わるように、内容を足す %>
+                  <span class="sr-only"><%= choice.content %>を</span>削除
+                <% end %>
+              </td>
             </tr>
           <% end %>
         </tbody>
