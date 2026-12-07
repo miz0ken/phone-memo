@@ -184,6 +184,19 @@ RSpec.describe "Admin::Questions", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("#new_choice h3").text).to eq "選択肢を追加"
       end
 
+      it "追加の欄には、選択肢の保存へ送るフォームがあり、並び順にその質問の選択肢の最大＋1が入っている" do
+        create(:choice, question: question, sort_order: 4)
+        create(:choice, sort_order: 30) # 別の質問の選択肢は数えない
+
+        get admin_question_path(question)
+
+        form = Nokogiri::HTML(response.body).at_css(%(#new_choice form[action="#{admin_question_choices_path(question)}"]))
+        expect(form).to be_present
+        expect(form["method"]).to eq "post"
+        expect(form.at_css('input[name="choice[content]"]')["value"]).to be_nil
+        expect(form.at_css('input[name="choice[sort_order]"]')["value"]).to eq "5"
+      end
+
       it "選択式で選択肢が0個なら、まだないことが出て、表はなく、追加の欄は出る" do
         get admin_question_path(question)
 

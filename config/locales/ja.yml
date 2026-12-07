@@ -8,6 +8,7 @@ ja:
       category: サンプル
       user: 管理者
       question: 質問
+      choice: 選択肢
     attributes:
       category:
         title: タイトル
@@ -22,6 +23,10 @@ ja:
         content: 質問文
         answer_type: 種類
         required: 必須
+        sort_order: 並び順
+      choice:
+        question: 質問
+        content: 内容
         sort_order: 並び順
 
   errors:
