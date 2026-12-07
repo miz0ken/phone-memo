@@ -10,8 +10,11 @@ class Admin::QuestionsController < Admin::BaseController
   # load で先に読み込んでおく。読み込む前にビューで any? や empty? を呼ぶと、「1件でもあるか」を別に SQL で聞いてしまうため
   # SQL は質問1回・サンプル1回・選択肢1回で、選択肢の数が増えても変わらない
   # 追加フォームを出すかどうかなどの判定は、Question モデルのメソッドに任せる
+  # 追加フォーム用の選択肢は Choice.new で作る。@question.choices.build にすると、保存していない選択肢が一覧に混ざるため
+  # 並び順には、その質問の選択肢の最後に来る数を初めから入れておく
   def show
     @choices = @question.choices.load
+    @choice = Choice.new(question: @question, sort_order: @question.choices.next_sort_order)
   end
 
   # 作成フォーム。並び順には、そのサンプルの質問の最後に来る数を初めから入れておく

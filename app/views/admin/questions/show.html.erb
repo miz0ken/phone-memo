@@ -4,7 +4,8 @@
   <h1 class="break-words font-bold text-2xl text-gray-800"><%= @question.content %></h1>
 
   <%# 質問の「編集」リンクと削除ボタン。サンプル詳細の質問の表と同じものを使う %>
-  <%= render "actions", question: @question %>
+  <%# このビューは選択肢の保存に失敗したとき Admin::ChoicesController からも使うので、部分テンプレートはフルパスで書く %>
+  <%= render "admin/questions/actions", question: @question %>
 </div>
 
 <%# 項目名と値の組なので、説明リスト（dl）で表示する（サンプル詳細と同じ形） %>
@@ -52,7 +53,7 @@
 
   <%# 選択肢の追加フォームの置き場所。選択式の質問のときだけ出す %>
   <% if @question.accepts_choices? %>
-    <%= render "new_choice", question: @question %>
+    <%= render "admin/questions/new_choice", question: @question, choice: @choice %>
   <% end %>
 </section>
 
