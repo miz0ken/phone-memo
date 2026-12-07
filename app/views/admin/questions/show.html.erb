@@ -1,0 +1,61 @@
+<% content_for(:title, "#{@question.content}｜#{@question.category.title}｜管理画面｜電話伝言メモ") %>
+
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <h1 class="break-words font-bold text-2xl text-gray-800"><%= @question.content %></h1>
+
+  <%# 質問の「編集」リンクと削除ボタン。サンプル詳細の質問の表と同じものを使う %>
+  <%= render "actions", question: @question %>
+</div>
+
+<%# 項目名と値の組なので、説明リスト（dl）で表示する（サンプル詳細と同じ形） %>
+<dl class="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-gray-700">
+  <dt class="font-bold"><%= Question.human_attribute_name(:category) %></dt>
+  <dd id="question_category" class="break-words"><%= @question.category.title %></dd>
+  <dt class="font-bold"><%= Question.human_attribute_name(:answer_type) %></dt>
+  <dd id="question_answer_type"><%= @question.answer_type_label %></dd>
+  <dt class="font-bold"><%= Question.human_attribute_name(:required) %></dt>
+  <dd id="question_required"><%= @question.required_label %></dd>
+  <dt class="font-bold"><%= Question.human_attribute_name(:sort_order) %></dt>
+  <dd id="question_sort_order"><%= @question.sort_order %></dd>
+</dl>
+
+<section class="mt-10">
+  <h2 class="font-bold text-xl text-gray-800">選択肢</h2>
+
+  <%# 出し分けの判定は Question モデルのメソッド（accepts_choices? / missing_choices?）に任せる %>
+  <% if !@question.accepts_choices? %>
+    <%# 自由入力の質問は選択肢を持てないので、一覧も追加の欄も出さない %>
+    <p class="mt-4 text-gray-600">自由入力の質問には、選択肢を登録できません</p>
+  <% elsif @question.missing_choices? %>
+    <p class="mt-4 text-gray-600">選択肢がまだありません。選択肢がないと、聞き取り画面で選べません</p>
+  <% else %>
+    <%# 選択肢は並び順で表示する。幅が狭い画面では、表がはみ出さないように横にスクロールできるようにする %>
+    <div class="mt-4 overflow-x-auto">
+      <table id="choices" class="w-full border-collapse text-sm text-gray-700">
+        <thead>
+          <tr class="bg-gray-50">
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">選択肢</th>
+            <th scope="col" class="border border-gray-300 px-3 py-2 text-left font-bold">並び順</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @choices.each do |choice| %>
+            <tr>
+              <td class="border border-gray-300 px-3 py-2 break-words"><%= choice.content %></td>
+              <td class="border border-gray-300 px-3 py-2"><%= choice.sort_order %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <%# 選択肢の追加フォームの置き場所。選択式の質問のときだけ出す %>
+  <% if @question.accepts_choices? %>
+    <%= render "new_choice", question: @question %>
+  <% end %>
+</section>
+
+<p class="mt-8">
+  <%= link_to "サンプル詳細へ戻る", admin_category_path(@question.category), class: "text-blue-600 underline hover:text-blue-700" %>
+</p>
