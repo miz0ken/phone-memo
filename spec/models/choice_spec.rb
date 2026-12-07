@@ -154,4 +154,66 @@ RSpec.describe Choice, type: :model do
       expect(question.choices.next_sort_order).to eq 8
     end
   end
+
+  describe "削除" do
+    # 公開状態・必須・選択肢の数を決めて、消そうとする選択肢を作る
+    def create_choice(visibility:, required:, other_choices: 0)
+      category = create(:category, visibility: visibility)
+      question = create(:question, category: category, answer_type: :selection, required: required)
+      create_list(:choice, other_choices, question: question)
+      create(:choice, question: question)
+    end
+
+    context "公開中・必須・最後の1件のとき" do
+      let(:choice) { create_choice(visibility: :published, required: true) }
+
+      it "destroyable? は false を返す" do
+        expect(choice.destroyable?).to be false
+      end
+
+      it "destroy は false を返して選択肢は残り、errors に日本語のメッセージが入る" do
+        expect(choice.destroy).to be false
+        expect(Choice.exists?(choice.id)).to be true
+        expect(choice.errors.full_messages).to eq [
+          "公開中のサンプルの必須の質問なので、最後の選択肢は削除できません。先にほかの選択肢を追加するか、質問を任意にするか、サンプルを非公開にしてください"
+        ]
+      end
+
+      it "質問を消すと、選択肢も一緒に消える（一緒に消えるときは止めない）" do
+        question = choice.question
+
+        expect { question.destroy! }.to change(Choice, :count).by(-1).and change(Question, :count).by(-1)
+      end
+
+      it "サンプルを消すと、質問と選択肢も一緒に消える（一緒に消えるときは止めない）" do
+        category = choice.question.category
+
+        expect { category.destroy! }
+          .to change(Choice, :count).by(-1)
+          .and change(Question, :count).by(-1)
+          .and change(Category, :count).by(-1)
+      end
+    end
+
+    it "非公開・必須・最後の1件なら消せる" do
+      choice = create_choice(visibility: :unpublished, required: true)
+
+      expect(choice.destroyable?).to be true
+      expect { choice.destroy }.to change(Choice, :count).by(-1)
+    end
+
+    it "公開中・任意・最後の1件なら消せる" do
+      choice = create_choice(visibility: :published, required: false)
+
+      expect(choice.destroyable?).to be true
+      expect { choice.destroy }.to change(Choice, :count).by(-1)
+    end
+
+    it "公開中・必須・2件以上なら消せる" do
+      choice = create_choice(visibility: :published, required: true, other_choices: 1)
+
+      expect(choice.destroyable?).to be true
+      expect { choice.destroy }.to change(Choice, :count).by(-1)
+    end
+  end
 end

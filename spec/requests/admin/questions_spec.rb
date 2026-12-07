@@ -131,9 +131,9 @@ RSpec.describe "Admin::Questions", type: :request do
       create(:question, category: category, content: "ご用件", answer_type: :selection, required: true, sort_order: 3)
     end
 
-    # 選択肢の表の各行から、選択肢・並び順の2列の文字を取り出す
+    # 選択肢の表の各行から、選択肢・並び順の2列の文字を取り出す（3列目の「操作」は除く）
     def choice_rows(body)
-      Nokogiri::HTML(body).css("#choices tbody tr").map { |tr| tr.css("td").map { |td| td.text.strip } }
+      Nokogiri::HTML(body).css("#choices tbody tr").map { |tr| tr.css("td").first(2).map { |td| td.text.strip } }
     end
 
     context "ログインしていないとき" do
@@ -174,6 +174,23 @@ RSpec.describe "Admin::Questions", type: :request do
         get admin_question_path(question)
 
         expect(choice_rows(response.body)).to eq [ [ "注文", "1" ], [ "見積もり", "2" ], [ "問い合わせ", "2" ] ]
+      end
+
+      it "選択肢の表の各行に、その選択肢を消す削除ボタンがあり、送る前に確認メッセージが出る" do
+        choice = create(:choice, question: question, content: "注文")
+
+        get admin_question_path(question)
+
+        # button_to が作るフォーム。DELETE /admin/choices/:id を送る
+        form = Nokogiri::HTML(response.body).at_css(%(#choices form[action="#{admin_choice_path(choice)}"]))
+        expect(form).to be_present
+        expect(form.at_css('input[name="_method"]')["value"]).to eq "delete"
+        expect(form["data-turbo-confirm"]).to eq "『注文』を削除します。よろしいですか？"
+
+        # 画面に見えるのは「削除」。読み上げでは「注文を削除」になる
+        button = form.at_css("button")
+        expect(button.text.strip).to eq "注文を削除"
+        expect(button.at_css(".sr-only").text).to eq "注文を"
       end
 
       it "選択式なら、選択肢の追加の欄が出る" do

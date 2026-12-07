@@ -3,9 +3,9 @@ require "rails_helper"
 RSpec.describe "Admin::Choices", type: :request do
   let(:question) { create(:question, content: "ご用件", answer_type: :selection) }
 
-  # 質問詳細の選択肢の表の各行から、選択肢・並び順の2列の文字を取り出す
+  # 質問詳細の選択肢の表の各行から、選択肢・並び順の2列の文字を取り出す（3列目の「操作」は除く）
   def choice_rows(body)
-    Nokogiri::HTML(body).css("#choices tbody tr").map { |tr| tr.css("td").map { |td| td.text.strip } }
+    Nokogiri::HTML(body).css("#choices tbody tr").map { |tr| tr.css("td").first(2).map { |td| td.text.strip } }
   end
 
   describe "POST /admin/questions/:question_id/choices（作成）" do
@@ -91,6 +91,87 @@ RSpec.describe "Admin::Choices", type: :request do
 
         expect(Choice.last.question).to eq question
         expect(other_question.choices).to be_empty
+      end
+    end
+  end
+
+  describe "DELETE /admin/choices/:id（削除）" do
+    let(:message) do
+      "公開中のサンプルの必須の質問なので、最後の選択肢は削除できません。先にほかの選択肢を追加するか、質問を任意にするか、サンプルを非公開にしてください"
+    end
+
+    # 公開状態・必須・選択肢の数を決めて、消そうとする選択肢を作る
+    def create_choice(visibility:, required:, other_choices: 0)
+      category = create(:category, visibility: visibility)
+      question = create(:question, category: category, answer_type: :selection, required: required)
+      create_list(:choice, other_choices, question: question, content: "ほかの選択肢")
+      create(:choice, question: question, content: "注文", sort_order: 9)
+    end
+
+    context "ログインしていないとき" do
+      it "ログイン画面へ移り、選択肢は消えない" do
+        choice = create_choice(visibility: :unpublished, required: false)
+
+        expect { delete admin_choice_path(choice) }.not_to change(Choice, :count)
+
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログインしているとき" do
+      before { sign_in_as(create(:user)) }
+
+      it "公開中・必須・最後の1件なら消えず、303で質問詳細へ戻って赤いメッセージが出て、一覧に残っている" do
+        choice = create_choice(visibility: :published, required: true)
+
+        expect { delete admin_choice_path(choice) }.not_to change(Choice, :count)
+
+        expect(response).to redirect_to(admin_question_path(choice.question))
+        expect(response).to have_http_status(:see_other)
+        follow_redirect!
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("#alert").text).to eq message
+        expect(html.at_css("#notice")).to be_nil
+        expect(choice_rows(response.body)).to eq [ [ "注文", "9" ] ]
+      end
+
+      it "非公開・必須・最後の1件なら消え、303で質問詳細へ戻ってメッセージが出る" do
+        choice = create_choice(visibility: :unpublished, required: true)
+
+        expect { delete admin_choice_path(choice) }.to change(Choice, :count).by(-1)
+
+        expect(response).to redirect_to(admin_question_path(choice.question))
+        expect(response).to have_http_status(:see_other)
+        follow_redirect!
+        expect(Nokogiri::HTML(response.body).at_css("#notice").text).to eq "選択肢を削除しました"
+      end
+
+      it "公開中・任意・最後の1件なら消える" do
+        choice = create_choice(visibility: :published, required: false)
+
+        expect { delete admin_choice_path(choice) }.to change(Choice, :count).by(-1)
+
+        expect(response).to redirect_to(admin_question_path(choice.question))
+        expect(response).to have_http_status(:see_other)
+      end
+
+      it "公開中・必須・2件以上なら消え、ほかの選択肢は残る" do
+        choice = create_choice(visibility: :published, required: true, other_choices: 1)
+
+        expect { delete admin_choice_path(choice) }.to change(Choice, :count).by(-1)
+
+        expect(response).to redirect_to(admin_question_path(choice.question))
+        expect(response).to have_http_status(:see_other)
+        follow_redirect!
+        expect(choice_rows(response.body)).to eq [ [ "ほかの選択肢", "1" ] ]
+      end
+
+      it "存在しないIDは404になり、何も消えない" do
+        create_choice(visibility: :unpublished, required: false)
+
+        expect { delete admin_choice_path(id: 0) }.not_to change(Choice, :count)
+
+        expect(response).to have_http_status(:not_found)
       end
     end
   end

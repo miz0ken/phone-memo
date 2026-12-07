@@ -33,10 +33,10 @@ Rails.application.routes.draw do
       # 編集フォーム（/admin/questions/:id/edit）と、更新（PATCH /admin/questions/:id）
       # 削除（DELETE /admin/questions/:id）と、詳細（/admin/questions/:id）
       resources :questions, only: %i[show new create edit update destroy], shallow: true do
-        # 選択肢の保存（POST /admin/questions/:question_id/choices）
-        # 質問と同じく浅いネスト。どの質問の選択肢かを URL の question_id で決める（サンプルの id は URL に入れない）
+        # 選択肢の保存（POST /admin/questions/:question_id/choices）と、削除（DELETE /admin/choices/:id）
+        # 質問と同じく浅いネスト。作るときだけ、どの質問の選択肢かを URL の question_id で決める（サンプルの id は URL に入れない）
         # フォームは質問詳細の中に置くので、new は作らない。編集もMVPでは作らない
-        resources :choices, only: %i[create]
+        resources :choices, only: %i[create destroy]
       end
     end
   end
