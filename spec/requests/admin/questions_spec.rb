@@ -126,6 +126,93 @@ RSpec.describe "Admin::Questions", type: :request do
     end
   end
 
+  describe "GET /admin/questions/:id（詳細）" do
+    let(:question) do
+      create(:question, category: category, content: "ご用件", answer_type: :selection, required: true, sort_order: 3)
+    end
+
+    # 選択肢の表の各行から、選択肢・並び順の2列の文字を取り出す
+    def choice_rows(body)
+      Nokogiri::HTML(body).css("#choices tbody tr").map { |tr| tr.css("td").map { |td| td.text.strip } }
+    end
+
+    context "ログインしていないとき" do
+      it "ログイン画面へ移る" do
+        get admin_question_path(question)
+
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログインしているとき" do
+      before { sign_in_as(create(:user)) }
+
+      it "質問文・サンプル・種類・必須・並び順と、編集リンク・削除ボタン・サンプル詳細へ戻るリンクが出る" do
+        get admin_question_path(question)
+
+        expect(response).to have_http_status(:ok)
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("h1").text).to eq "ご用件"
+        expect(html.at_css("#question_category").text).to eq "注文受付"
+        expect(html.at_css("#question_answer_type").text).to eq "選択式"
+        expect(html.at_css("#question_required").text).to eq "必須"
+        expect(html.at_css("#question_sort_order").text).to eq "3"
+
+        expect(html.at_css(%(a[href="#{edit_admin_question_path(question)}"])).text.strip).to eq "ご用件を編集"
+        delete_form = html.at_css(%(form[action="#{admin_question_path(question)}"]))
+        expect(delete_form.at_css('input[name="_method"]')["value"]).to eq "delete"
+
+        expect(html.at_css(%(a[href="#{admin_category_path(category)}"])).text).to eq "サンプル詳細へ戻る"
+      end
+
+      it "選択肢が並び順で出て、並び順が同じなら作った順に並び、ほかの質問の選択肢は出ない" do
+        create(:choice, question: question, content: "見積もり", sort_order: 2)
+        create(:choice, question: question, content: "注文", sort_order: 1)
+        create(:choice, question: question, content: "問い合わせ", sort_order: 2)
+        create(:choice, content: "別の質問の選択肢", sort_order: 1)
+
+        get admin_question_path(question)
+
+        expect(choice_rows(response.body)).to eq [ [ "注文", "1" ], [ "見積もり", "2" ], [ "問い合わせ", "2" ] ]
+      end
+
+      it "選択式なら、選択肢の追加の欄が出る" do
+        create(:choice, question: question)
+
+        get admin_question_path(question)
+
+        expect(Nokogiri::HTML(response.body).at_css("#new_choice h3").text).to eq "選択肢を追加"
+      end
+
+      it "選択式で選択肢が0個なら、まだないことが出て、表はなく、追加の欄は出る" do
+        get admin_question_path(question)
+
+        html = Nokogiri::HTML(response.body)
+        expect(response.body).to include("選択肢がまだありません。選択肢がないと、聞き取り画面で選べません")
+        expect(html.at_css("#choices")).to be_nil
+        expect(html.at_css("#new_choice")).to be_present
+      end
+
+      it "自由入力なら、登録できないことが出て、選択肢の表も追加の欄も出ない" do
+        free_text_question = create(:question, category: category, answer_type: :free_text)
+
+        get admin_question_path(free_text_question)
+
+        html = Nokogiri::HTML(response.body)
+        expect(response.body).to include("自由入力の質問には、選択肢を登録できません")
+        expect(response.body).not_to include("選択肢がまだありません")
+        expect(html.at_css("#choices")).to be_nil
+        expect(html.at_css("#new_choice")).to be_nil
+      end
+
+      it "存在しないIDは404になる" do
+        get admin_question_path(id: 0)
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
   describe "GET /admin/questions/:id/edit（編集フォーム）" do
     let(:question) do
       create(:question, category: category, content: "会社名", answer_type: :free_text, required: true, sort_order: 3)

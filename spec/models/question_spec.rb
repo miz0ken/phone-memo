@@ -234,4 +234,44 @@ RSpec.describe Question, type: :model do
       expect(build(:question, required: false).required_label).to eq "任意"
     end
   end
+
+  describe "#choices" do
+    it "並び順の小さい順に並び、並び順が同じなら作った順（idの順）に並ぶ" do
+      question = create(:question)
+      # 並び順2の選択肢を3つ、作る順番をずらして作る。あとから作ったものほど id が大きい
+      order2_first_made = create(:choice, question: question, sort_order: 2)
+      order1 = create(:choice, question: question, sort_order: 1)
+      order2_second_made = create(:choice, question: question, sort_order: 2)
+      order2_third_made = create(:choice, question: question, sort_order: 2)
+
+      expect(question.choices).to eq [ order1, order2_first_made, order2_second_made, order2_third_made ]
+    end
+  end
+
+  describe "#accepts_choices?" do
+    it "選択式なら true を返す" do
+      expect(build(:question, answer_type: :selection).accepts_choices?).to be true
+    end
+
+    it "自由入力なら false を返す" do
+      expect(build(:question, answer_type: :free_text).accepts_choices?).to be false
+    end
+  end
+
+  describe "#missing_choices?" do
+    it "選択式で選択肢が0個なら true を返す" do
+      expect(create(:question, answer_type: :selection).missing_choices?).to be true
+    end
+
+    it "選択式で選択肢があれば false を返す" do
+      question = create(:question, answer_type: :selection)
+      create(:choice, question: question)
+
+      expect(question.missing_choices?).to be false
+    end
+
+    it "自由入力なら false を返す" do
+      expect(create(:question, answer_type: :free_text).missing_choices?).to be false
+    end
+  end
 end

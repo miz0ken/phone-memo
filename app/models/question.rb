@@ -3,7 +3,8 @@ class Question < ApplicationRecord
   SORT_ORDER_RANGE = 1..9999
 
   belongs_to :category
-  has_many :choices, -> { order(:sort_order) }, dependent: :destroy
+  # 選択肢は並び順の小さい順。並び順が同じなら id の順（作った順）にして、毎回同じ並びになるようにする（Category の questions と同じ）
+  has_many :choices, -> { order(:sort_order, :id) }, dependent: :destroy
 
   # validate: true で、「選択式」「自由入力」以外の値や空のときは無効になる（空のチェックもこれに含まれる）
   # default: :selection で、新しく作るときは初めから「選択式」にする
@@ -47,6 +48,19 @@ class Question < ApplicationRecord
   # 必須かどうかを日本語で返す。必須なら「必須」、そうでなければ「任意」
   def required_label
     required? ? "必須" : "任意"
+  end
+
+  # 選択肢を登録できる質問かを返す。選択式なら true、自由入力なら false
+  # 管理画面の質問詳細で、選択肢の追加フォームを出すかどうかに使う。種類を見るだけなので SQL は出ない
+  def accepts_choices?
+    selection?
+  end
+
+  # 選択式なのに、選択肢がまだ1つもないかを返す（このままだと聞き取り画面で何も選べない）
+  # 自由入力の質問はもともと選択肢を持たないので false にする
+  # 選択肢を先に読み込んでおけば、empty? は読み込んだものを数えるだけなので SQL は増えない
+  def missing_choices?
+    selection? && choices.empty?
   end
 
   private

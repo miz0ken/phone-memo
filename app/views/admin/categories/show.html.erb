@@ -25,7 +25,7 @@
                 class: "rounded-md border border-blue-600 bg-blue-600 px-4 py-2 text-white hover:border-blue-700 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2" %>
   </div>
 
-  <%# 質問は並び順で表示する。質問の詳細（#33）ができたら、ここからつなぐ（「編集」リンクと削除ボタンも詳細ページに置く） %>
+  <%# 質問は並び順で表示する。質問名を押すと、その質問の詳細（選択肢の一覧と追加）へ移る %>
   <% if @questions.any? %>
     <%# 幅が狭い画面では、表がはみ出さないように横にスクロールできるようにする %>
     <div class="mt-4 overflow-x-auto">
@@ -42,7 +42,9 @@
         <tbody>
           <% @questions.each do |question| %>
             <tr>
-              <td class="border border-gray-300 px-3 py-2 break-words"><%= question.content %></td>
+              <td class="border border-gray-300 px-3 py-2 break-words">
+                <%= link_to question.content, admin_question_path(question), class: "text-blue-600 underline hover:text-blue-700" %>
+              </td>
               <td class="border border-gray-300 px-3 py-2"><%= question.answer_type_label %></td>
               <td class="border border-gray-300 px-3 py-2"><%= question.required_label %></td>
               <td class="border border-gray-300 px-3 py-2"><%= question.sort_order %></td>

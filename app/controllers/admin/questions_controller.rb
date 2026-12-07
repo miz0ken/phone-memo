@@ -3,8 +3,16 @@ class Admin::QuestionsController < Admin::BaseController
   # 作るときは、URL の category_id から「どのサンプルの質問か」を決める
   # ログインのチェックは ApplicationController にあって先に動くので、ログインしていない人には 404 ではなくログイン画面を出す
   before_action :set_category, only: %i[new create]
-  # 作ったあとの質問は、URL の id だけで探す（浅いネスト）。詳細を作ったら only: に足す
-  before_action :set_question, only: %i[edit update destroy]
+  # 作ったあとの質問は、URL の id だけで探す（浅いネスト）
+  before_action :set_question, only: %i[show edit update destroy]
+
+  # 質問詳細。選択肢は Question の has_many に書いた並び順で取り出す
+  # load で先に読み込んでおく。読み込む前にビューで any? や empty? を呼ぶと、「1件でもあるか」を別に SQL で聞いてしまうため
+  # SQL は質問1回・サンプル1回・選択肢1回で、選択肢の数が増えても変わらない
+  # 追加フォームを出すかどうかなどの判定は、Question モデルのメソッドに任せる
+  def show
+    @choices = @question.choices.load
+  end
 
   # 作成フォーム。並び順には、そのサンプルの質問の最後に来る数を初めから入れておく
   # 種類（選択式）と必須（任意）の初めの値は、Question モデルに書いてある

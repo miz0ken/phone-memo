@@ -28,11 +28,11 @@ Rails.application.routes.draw do
     # 削除（DELETE /admin/categories/:id）と、詳細（/admin/categories/:id）
     resources :categories, only: %i[show new create edit update destroy] do
       # 質問の作成フォーム（/admin/categories/:category_id/questions/new）と、保存（POST /admin/categories/:category_id/questions）
-      # shallow: true（浅いネスト）にするので、あとで足す編集・削除・詳細は /admin/questions/:id の形になる
+      # shallow: true（浅いネスト）にするので、編集・削除・詳細は /admin/questions/:id の形になる
       # 質問は id だけで決まるので、作るときだけ、どのサンプルの質問かを URL に入れる
       # 編集フォーム（/admin/questions/:id/edit）と、更新（PATCH /admin/questions/:id）
-      # 削除（DELETE /admin/questions/:id）
-      resources :questions, only: %i[new create edit update destroy], shallow: true
+      # 削除（DELETE /admin/questions/:id）と、詳細（/admin/questions/:id）
+      resources :questions, only: %i[show new create edit update destroy], shallow: true
     end
   end
 end

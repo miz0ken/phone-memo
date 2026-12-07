@@ -187,6 +187,15 @@ RSpec.describe "Admin::Categories", type: :request do
         expect(question_rows(response.body).map(&:first)).to eq [ "会社名" ]
       end
 
+      it "質問の表の質問名が、その質問の詳細へのリンクになっている" do
+        question = create(:question, category: category, content: "会社名")
+
+        get admin_category_path(category)
+
+        link = Nokogiri::HTML(response.body).at_css(%(#questions a[href="#{admin_question_path(question)}"]))
+        expect(link.text.strip).to eq "会社名"
+      end
+
       it "質問の表の各行に、その質問の編集フォームへの「編集」リンクがある" do
         question = create(:question, category: category, content: "会社名")
 
