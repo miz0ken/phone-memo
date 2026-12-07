@@ -57,3 +57,9 @@ group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
 end
+
+group :test do
+  # テストで実行されたコードの割合（カバレッジ）を測る [https://github.com/simplecov-ruby/simplecov]
+  # require: false で、Rails の起動時には読み込まない。spec/spec_helper.rb の一番上で読み込んで、測り始める
+  gem "simplecov", require: false
+end

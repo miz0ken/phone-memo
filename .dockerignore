@@ -9,3 +9,4 @@ storage/*
 .bundle/
 vendor/bundle/
 node_modules/
+coverage/
