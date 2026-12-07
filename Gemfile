@@ -56,6 +56,10 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+
+  # N+1問題など、SQLのむだを見つけて知らせる [https://github.com/flyerhzm/bullet]
+  # 設定は config/environments/development.rb に書いている
+  gem "bullet"
 end
 
 group :test do
