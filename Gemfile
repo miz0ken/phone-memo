@@ -66,4 +66,8 @@ group :test do
   # テストで実行されたコードの割合（カバレッジ）を測る [https://github.com/simplecov-ruby/simplecov]
   # require: false で、Rails の起動時には読み込まない。spec/spec_helper.rb の一番上で読み込んで、測り始める
   gem "simplecov", require: false
+
+  # 画面を開く・入力する・ボタンを押す、を書いて動かす（system spec で使う） [https://github.com/teamcapybara/capybara]
+  # ブラウザを使わない rack_test で動かすので、Chrome や selenium-webdriver は入れない
+  gem "capybara"
 end
